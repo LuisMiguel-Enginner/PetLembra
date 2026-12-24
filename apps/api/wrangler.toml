@@ -1,0 +1,39 @@
+name = "petlembra-api"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Ambiente padrão (desenvolvimento local / preview)
+[vars]
+ENVIRONMENT = "development"
+API_VERSION = "v1"
+APP_URL = "http://localhost:3000"
+
+# Banco D1. O database_id abaixo é um placeholder e deve ser substituído
+# pelo ID real do D1 antes do deploy (ver PENDENCIAS.md).
+[[d1_databases]]
+binding = "DB"
+database_name = "petlembra"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Armazenamento R2 para logos das lojas e exportações LGPD
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "petlembra-assets"
+
+[env.production]
+[env.production.vars]
+ENVIRONMENT = "production"
+API_VERSION = "v1"
+APP_URL = "https://app.petlembra.com.br"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "petlembra"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[env.production.r2_buckets]]
+binding = "BUCKET"
+bucket_name = "petlembra-assets"

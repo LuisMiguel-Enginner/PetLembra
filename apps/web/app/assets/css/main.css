@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --plq-verde: #12382b;
+    --plq-lima: #c8f04b;
+    --plq-nevoa: #f1f4ee;
+    --plq-tinta: #12261e;
+    --plq-telha: #a83c12;
+  }
+
+  html {
+    font-family: theme('fontFamily.texto');
+  }
+
+  body {
+    @apply bg-nevoa text-tinta font-texto antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-titulo;
+  }
+
+  :focus-visible {
+    outline: 2px solid theme('colors.verde');
+    outline-offset: 2px;
+  }
+}

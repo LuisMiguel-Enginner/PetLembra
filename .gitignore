@@ -1,0 +1,25 @@
+# Dependências
+node_modules/
+.pnpm-store/
+
+# Build / saída
+dist/
+.output/
+.nuxt/
+.wrangler/
+coverage/
+*.tsbuildinfo
+
+# Ambiente e segredos (NUNCA commitar)
+.env
+.env.*
+!.env.example
+.dev.vars
+*.local
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

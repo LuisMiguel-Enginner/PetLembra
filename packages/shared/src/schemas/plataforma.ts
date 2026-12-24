@@ -1,0 +1,25 @@
+import { z } from 'zod'
+import { IdSchema } from '../comuns'
+import { STATUS_ASSINATURA, STATUS_LOJA, valores } from '../constantes'
+
+export const StatusLojaSchema = z.enum(valores(STATUS_LOJA), {
+  errorMap: () => ({ message: 'Status de loja inválido.' })
+})
+
+export const StatusAssinaturaPlataformaSchema = z.enum(valores(STATUS_ASSINATURA), {
+  errorMap: () => ({ message: 'Status de assinatura inválido.' })
+})
+
+export const LojaPlataformaSchema = z.object({
+  id: IdSchema,
+  nome: z.string().min(1, { message: 'Informe o nome da loja.' }),
+  status: StatusLojaSchema,
+  assinatura: StatusAssinaturaPlataformaSchema,
+  criadoEm: z.string().datetime({ offset: true, message: 'Data de criação inválida.' })
+})
+export type LojaPlataforma = z.infer<typeof LojaPlataformaSchema>
+
+export const BloquearLojaSchema = z.object({
+  motivo: z.string().optional()
+})
+export type BloquearLoja = z.infer<typeof BloquearLojaSchema>
