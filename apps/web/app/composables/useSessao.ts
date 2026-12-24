@@ -1,43 +1,94 @@
 import { computed } from 'vue'
-import { useCookie, useState } from '#imports'
-import type { SessaoResposta } from '@petlembra/shared'
+import { useRequestFetch, useRuntimeConfig, useState } from '#imports'
+import type {
+  AceitarConvite,
+  CadastroLoja,
+  Login,
+  Loja,
+  SessaoResposta,
+  Usuario
+} from '@petlembra/shared'
+import { criarClienteApi } from '~/lib/api/client'
 
 /**
- * Estado de sessão da loja autenticada.
+ * Sessão da loja autenticada (Onda 2).
  *
- * Onda 1 (esta): sessão apenas local, guardada em cookie, com dados de demonstração.
- * NÃO há senha nem chamada real de API aqui — o login de verdade (verificação de
- * credenciais e de token no servidor) é a tarefa F4, na Onda 2.
+ * O cookie de sessão é HttpOnly e pertence à API; por isso o estado vive aqui em
+ * `useState` e é reconstruído por `carregar()` a partir de `GET /auth/sessao`.
+ * No SSR, `useRequestFetch` repassa o cookie recebido, então um recarregamento
+ * de página continua logado.
  */
 export function useSessao() {
-  const cookie = useCookie<SessaoResposta | null>('petlembra-sessao', {
-    default: () => null,
-    sameSite: 'lax',
-    path: '/'
-  })
+  const config = useRuntimeConfig()
+  const apiBase = import.meta.server
+    ? (config.apiBase as string)
+    : (config.public as { apiBase: string }).apiBase
+  const cliente = criarClienteApi(apiBase, useRequestFetch())
 
-  const usuario = useState<SessaoResposta['usuario'] | null>(
-    'sessao-usuario',
-    () => cookie.value?.usuario ?? null
-  )
-  const loja = useState<SessaoResposta['loja'] | null>(
-    'sessao-loja',
-    () => cookie.value?.loja ?? null
-  )
+  const usuario = useState<Usuario | null>('sessao-usuario', () => null)
+  const loja = useState<Loja | null>('sessao-loja', () => null)
+  const carregada = useState<boolean>('sessao-carregada', () => false)
 
   const estaLogado = computed(() => usuario.value !== null && loja.value !== null)
 
-  function entrar(sessao: SessaoResposta) {
+  function aplicar(sessao: SessaoResposta) {
     usuario.value = sessao.usuario
     loja.value = sessao.loja
-    cookie.value = { usuario: sessao.usuario, loja: sessao.loja }
+    carregada.value = true
   }
 
-  function sair() {
+  function limpar() {
     usuario.value = null
     loja.value = null
-    cookie.value = null
+    carregada.value = true
   }
 
-  return { usuario, loja, estaLogado, entrar, sair }
+  /** Carrega a sessão do servidor uma única vez. Devolve `true` se há sessão. */
+  async function carregar(): Promise<boolean> {
+    if (carregada.value) return estaLogado.value
+    try {
+      aplicar(await cliente.buscarSessao())
+    } catch {
+      limpar()
+    }
+    return estaLogado.value
+  }
+
+  async function entrar(dados: Login) {
+    aplicar(await cliente.entrar(dados))
+  }
+
+  async function cadastrar(dados: CadastroLoja) {
+    aplicar(await cliente.cadastrar(dados))
+  }
+
+  async function aceitarConvite(dados: AceitarConvite) {
+    aplicar(await cliente.aceitarConvite(dados))
+  }
+
+  async function sair() {
+    try {
+      await cliente.sair()
+    } finally {
+      limpar()
+    }
+  }
+
+  /** Atualiza a loja em memória após um PATCH (usado pelos formulários de loja). */
+  function definirLoja(nova: Loja) {
+    loja.value = nova
+  }
+
+  return {
+    usuario,
+    loja,
+    estaLogado,
+    carregada,
+    carregar,
+    entrar,
+    cadastrar,
+    aceitarConvite,
+    sair,
+    definirLoja
+  }
 }

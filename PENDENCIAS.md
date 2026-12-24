@@ -24,9 +24,47 @@ Cada item traz o contexto, a decisão tomada e o que ainda precisa de confirmaç
 - **Segredos.** `JWT_SECRET`, chaves do Asaas e credenciais de e-mail ficam em
   `wrangler secret` / variáveis de ambiente. Nada vai para o repositório.
 
+## Onda 2 — acesso
+
+- **Limite de iterações do PBKDF2 no Workers (B4).** Confirmado: o `crypto.subtle`
+  do Cloudflare Workers limita o PBKDF2 a **100.000 iterações** por chamada de
+  `deriveBits/deriveKey` (proteção contra DoS). Adotado PBKDF2-HMAC-**SHA-256** com
+  **100.000 iterações**, salt aleatório de 16 bytes por usuário e hash de 32 bytes,
+  ambos em base64. *Observação:* há uma proposta aberta para elevar o teto a 1M;
+  reavaliar quando/se entrar no runtime estável.
+- **Segredo do JWT em desenvolvimento.** O `JWT_SECRET` é obrigatório. Em produção
+  vem de `wrangler secret put`. Para desenvolvimento local (`wrangler dev`) existe
+  um valor em `.dev.vars` (arquivo ignorado pelo Git). Testes injetam o segredo
+  diretamente no `env`. Sem segredo, a API falha fechada (500).
+- **Credenciais de demonstração.** A migração `0003` atualiza os usuários do seed
+  para senha real `petlembra123` (PBKDF2/SHA-256, 100.000 iterações):
+  `dono@amigofiel.com.br`, `dono@boiforte.com.br` e `admin@petlembra.com.br`.
+  Apenas para ambiente de desenvolvimento.
+- **Login do admin da plataforma.** No Onda 2, o login aceita apenas usuários com
+  loja (perfis `dono` e `atendente`). O perfil `admin_plataforma` responde
+  `403 ACESSO_ADMIN_INDISPONIVEL`; o painel de admin chega na Onda 4 (F14).
+- **Recuperação de senha sem provedor de e-mail.** Não há provedor de e-mail
+  configurado nesta onda. A rota gera o token de uso único e o registra apenas o
+  hash; em ambiente diferente de produção, o link de redefinição é escrito no
+  `console.log` (sem expor existência do e-mail na resposta HTTP). O envio real de
+  e-mail fica para quando houver provedor.
+- **Logo da loja.** O arquivo é validado (PNG, JPEG ou WebP, até 2 MB), gravado no
+  R2 em `lojas/{lojaId}/logo.{ext}` e servido por `GET /api/v1/lojas/atual/logo`.
+  O campo `logoUrl` guarda a URL absoluta montada a partir de `APP_URL`.
+- **Infraestrutura de testes da API.** Os testes com banco usam `miniflare`
+  (D1 e R2 locais, em memória) aplicando as migrações reais; os testes de rota
+  seguem passando um `env` controlado ao `app.request(...)`.
+- **Sessão no front (F4).** O cookie de sessão é HttpOnly e vive na API, então o
+  estado do usuário é reconstruído no cliente a partir de `GET /auth/sessao`. Para
+  um recarregamento de página continuar logado, o front chama a API com
+  `useRequestFetch()` (repassa o cookie no SSR) e o `runtimeConfig` privado ganhou
+  `apiBase` absoluto (`http://localhost:8787/api/v1` no desenvolvimento), sobrescrevível
+  por `NUXT_API_BASE`. O `public.apiBase` segue relativo (`/api/v1`) no navegador.
+- **3º passo do primeiro acesso (F5).** A importação por CSV é a tarefa **B11 da
+  Onda 4**; por isso o passo "Importar clientes" do F5 é, nesta onda, um passo
+  informativo com opção de concluir depois, sem persistência.
+
 ## A confirmar nas próximas ondas
 
-- **Onda 2 (B4):** confirmar o limite máximo de iterações do PBKDF2 aceito pelo
-  Cloudflare Workers e registrar aqui o valor adotado.
 - **Onda 4 (B13):** conferir a documentação oficial atual do Asaas (campos de webhook,
   valores de status) antes de implementar.

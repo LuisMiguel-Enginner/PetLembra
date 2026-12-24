@@ -6,8 +6,8 @@ import { useSessao } from '~/composables/useSessao'
 
 const { loja, sair } = useSessao()
 
-function encerrarSessao() {
-  sair()
+async function encerrarSessao() {
+  await sair()
   return navigateTo('/entrar')
 }
 </script>

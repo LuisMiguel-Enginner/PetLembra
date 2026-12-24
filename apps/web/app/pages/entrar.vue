@@ -1,26 +1,46 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import type { SessaoResposta } from '@petlembra/shared'
+import { computed, reactive, ref } from 'vue'
 import Aviso from '~/components/ui/Aviso.vue'
 import Botao from '~/components/ui/Botao.vue'
+import Campo from '~/components/ui/Campo.vue'
 import { useSessao } from '~/composables/useSessao'
-import { MOCK_LOJA, MOCK_USUARIO } from '~/lib/api/mocks'
+import { camposDoErro, ErroApi } from '~/lib/api/client'
 
 definePageMeta({ layout: 'autenticacao', publica: true })
 
 const { entrar } = useSessao()
 const rota = useRoute()
-const entrando = ref(false)
 
-const destino = computed(() =>
-  typeof rota.query.redirecionar === 'string' ? rota.query.redirecionar : '/'
-)
+const destino = computed(() => {
+  const alvo = rota.query.redirecionar
+  return typeof alvo === 'string' && alvo.startsWith('/') ? alvo : '/'
+})
 
-async function entrarDemonstracao() {
-  entrando.value = true
-  const sessao: SessaoResposta = { usuario: MOCK_USUARIO, loja: MOCK_LOJA }
-  entrar(sessao)
-  await navigateTo(destino.value)
+const formulario = reactive({ email: '', senha: '' })
+const erros = reactive<Record<string, string>>({})
+const erroGeral = ref('')
+const enviando = ref(false)
+
+function limparErros() {
+  for (const chave of Object.keys(erros)) delete erros[chave]
+}
+
+async function enviar() {
+  erroGeral.value = ''
+  limparErros()
+  enviando.value = true
+  try {
+    await entrar({ email: formulario.email.trim(), senha: formulario.senha })
+    await navigateTo(destino.value)
+  } catch (erro) {
+    const campos = camposDoErro(erro)
+    Object.assign(erros, campos)
+    if (Object.keys(campos).length === 0) {
+      erroGeral.value = erro instanceof ErroApi ? erro.message : 'Não foi possível entrar.'
+    }
+  } finally {
+    enviando.value = false
+  }
 }
 </script>
 
@@ -31,13 +51,45 @@ async function entrarDemonstracao() {
       <p class="mt-1 font-texto text-sm text-tinta/70">Acesse o painel da sua loja.</p>
     </div>
 
-    <Aviso tipo="atencao" titulo="Acesso de demonstração">
-      O login de verdade, com e-mail e senha, chega na Onda 2. Por enquanto, use o botão abaixo para
-      abrir a demonstração.
+    <Aviso v-if="erroGeral" tipo="erro" titulo="Não foi possível entrar">
+      {{ erroGeral }}
     </Aviso>
 
-    <Botao largura-total :carregando="entrando" @click="entrarDemonstracao">
-      Entrar na demonstração
-    </Botao>
+    <form class="flex flex-col gap-4" novalidate @submit.prevent="enviar">
+      <Campo
+        v-model="formulario.email"
+        rotulo="E-mail"
+        tipo="email"
+        autocomplete="email"
+        placeholder="voce@sualoja.com.br"
+        obrigatorio
+        :desabilitado="enviando"
+        :erro="erros.email"
+      />
+
+      <Campo
+        v-model="formulario.senha"
+        rotulo="Senha"
+        tipo="password"
+        autocomplete="current-password"
+        obrigatorio
+        :desabilitado="enviando"
+        :erro="erros.senha"
+      />
+
+      <Botao tipo="submit" largura-total :carregando="enviando">Entrar</Botao>
+    </form>
+
+    <div class="flex flex-col gap-2 font-texto text-sm text-tinta/70">
+      <NuxtLink to="/recuperar-senha" class="text-verde underline-offset-2 hover:underline">
+        Esqueci minha senha
+      </NuxtLink>
+      <p>
+        Ainda não tem conta?
+        <NuxtLink to="/cadastro" class="font-medium text-verde underline-offset-2 hover:underline">
+          Criar loja
+        </NuxtLink>
+      </p>
+    </div>
   </div>
 </template>

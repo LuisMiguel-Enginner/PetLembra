@@ -13,12 +13,18 @@ const props = withDefaults(
     dataContato?: string
     tamanho?: Tamanho
     animar?: boolean
+    /** Cor do corpo da plaqueta (identidade da loja). */
+    corBase?: string
+    /** Cor do anel de ação (identidade da loja). */
+    corAcao?: string
   }>(),
   {
     estado: 'em_dia',
     progresso: 0,
     tamanho: 'md',
-    animar: false
+    animar: false,
+    corBase: '#12382b',
+    corAcao: '#c8f04b'
   }
 )
 
@@ -53,7 +59,7 @@ const rotuloEstado = computed(() => {
   }
 })
 
-const corAnel = computed(() => (props.estado === 'atrasado' ? '#a83c12' : '#c8f04b'))
+const corAnel = computed(() => (props.estado === 'atrasado' ? '#a83c12' : props.corAcao))
 
 const classePonto = computed(() => (props.estado === 'atrasado' ? 'bg-telha' : 'bg-lima'))
 
@@ -144,7 +150,15 @@ const estiloAnel = computed(() => ({
       </defs>
 
       <!-- Corpo da plaqueta: retângulo arredondado com furo no topo. -->
-      <rect x="4" y="4" width="192" height="232" rx="54" fill="#12382b" :mask="`url(#${maskId})`" />
+      <rect
+        x="4"
+        y="4"
+        width="192"
+        height="232"
+        rx="54"
+        :fill="corBase"
+        :mask="`url(#${maskId})`"
+      />
 
       <!-- Medalhão interno onde fica gravado o nome. -->
       <circle :cx="CENTRO_X" :cy="CENTRO_Y" r="74" fill="#f1f4ee" />
@@ -155,7 +169,7 @@ const estiloAnel = computed(() => ({
         :cy="CENTRO_Y"
         :r="RAIO_ANEL"
         fill="none"
-        stroke="#12382b"
+        :stroke="corBase"
         stroke-opacity="0.15"
         :stroke-width="ESPESSURA_ANEL"
       />

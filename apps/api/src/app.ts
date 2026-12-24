@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import type { Env } from './env'
+import type { AppEnv } from './tipos'
 import { apiRoutes } from './routes'
 import { tratarErro, type CorpoErro } from './lib/errors'
 
@@ -8,7 +8,7 @@ import { tratarErro, type CorpoErro } from './lib/errors'
  * trace), a rota 404 e o ponto de montagem das rotas versionadas em /api/v1.
  */
 export function createApp() {
-  const app = new Hono<{ Bindings: Env }>()
+  const app = new Hono<AppEnv>()
 
   app.onError(tratarErro)
 

@@ -1,12 +1,23 @@
 import {
   CorpoErroSchema,
+  type AceitarConvite,
+  type AtualizarLoja,
+  type CadastroLoja,
   type Id,
   type ItemFila,
+  type Login,
+  type Loja,
+  type Mensagem,
   type Periodo,
   type Produto,
+  type RecuperarSenha,
+  type RecuperarSenhaResposta,
+  type RedefinirSenha,
   type RelatorioResumo,
+  type RespostaLogo,
   type RespostaPaginada,
   type SaudeResposta,
+  type SessaoResposta,
   type Tutor
 } from '@petlembra/shared'
 
@@ -75,21 +86,42 @@ export function traduzirErro(erro: unknown): ErroApi {
   return new ErroApi(MENSAGEM_ERRO_REDE, 'erro_rede')
 }
 
+/**
+ * Extrai os erros por campo de um `ErroApi` de validação (formato `detalhes.campos`).
+ * Devolve um objeto vazio quando o erro não traz detalhes de campo.
+ */
+export function camposDoErro(erro: unknown): Record<string, string> {
+  if (erro instanceof ErroApi) {
+    const detalhes = erro.detalhes
+    if (detalhes && typeof detalhes === 'object' && 'campos' in detalhes) {
+      const campos = (detalhes as { campos?: unknown }).campos
+      if (campos && typeof campos === 'object') return campos as Record<string, string>
+    }
+  }
+  return {}
+}
+
 export interface OpcoesRequisicao {
   metodo?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   corpo?: Record<string, unknown>
   query?: Record<string, unknown>
 }
 
-/** Requisição autenticada: envia cookies, usa o `apiBase` e traduz erros. */
+/**
+ * Requisição autenticada: envia cookies, usa o `apiBase` e traduz erros.
+ *
+ * O `fetcher` permite trocar o `$fetch` global por um que repasse os cookies da
+ * requisição recebida durante o SSR (`useRequestFetch`), mantendo a sessão.
+ */
 export async function requisitar<T>(
   apiBase: string,
   caminho: string,
-  opcoes: OpcoesRequisicao = {}
+  opcoes: OpcoesRequisicao = {},
+  fetcher: typeof $fetch = $fetch
 ): Promise<T> {
   const url = montarUrl(apiBase, caminho)
   try {
-    return await $fetch<T>(url, {
+    return await fetcher<T>(url, {
       method: opcoes.metodo ?? 'GET',
       body: opcoes.corpo,
       query: opcoes.query,
@@ -107,20 +139,58 @@ export interface ParametrosListagem {
 }
 
 /**
- * Cliente tipado por área. Hoje só `GET /api/v1/saude` tem rota real;
- * as demais são chamadas plausíveis, prontas para as próximas ondas.
+ * Cliente tipado por área. Autenticação, sessão, loja e usuários já têm rota real
+ * (Onda 2); as telas de negócio são chamadas plausíveis, prontas para as próximas ondas.
+ *
+ * O `fetcher` opcional permite repassar os cookies no SSR (ver `requisitar`).
  */
-export function criarClienteApi(apiBase: string) {
+export function criarClienteApi(apiBase: string, fetcher: typeof $fetch = $fetch) {
+  const pedir = <T>(caminho: string, opcoes: OpcoesRequisicao = {}) =>
+    requisitar<T>(apiBase, caminho, opcoes, fetcher)
+
   return {
-    buscarSaude: () => requisitar<SaudeResposta>(apiBase, '/saude'),
+    buscarSaude: () => pedir<SaudeResposta>('/saude'),
+
+    // Autenticação e sessão (Onda 2).
+    entrar: (dados: Login) =>
+      pedir<SessaoResposta>('/auth/login', { metodo: 'POST', corpo: dados }),
+    cadastrar: (dados: CadastroLoja) =>
+      pedir<SessaoResposta>('/auth/cadastro', { metodo: 'POST', corpo: dados }),
+    sair: () => pedir<Mensagem>('/auth/sair', { metodo: 'POST' }),
+    buscarSessao: () => pedir<SessaoResposta>('/auth/sessao'),
+    recuperarSenha: (dados: RecuperarSenha) =>
+      pedir<RecuperarSenhaResposta>('/auth/recuperar-senha', { metodo: 'POST', corpo: dados }),
+    redefinirSenha: (dados: RedefinirSenha) =>
+      pedir<Mensagem>('/auth/redefinir-senha', { metodo: 'POST', corpo: dados }),
+    aceitarConvite: (dados: AceitarConvite) =>
+      pedir<SessaoResposta>('/auth/convite', { metodo: 'POST', corpo: dados }),
+
+    // Loja da sessão (Onda 2).
+    atualizarLoja: (dados: AtualizarLoja) =>
+      pedir<Loja>('/lojas/atual', { metodo: 'PATCH', corpo: dados }),
+    enviarLogo: async (arquivo: File): Promise<RespostaLogo> => {
+      const formulario = new FormData()
+      formulario.append('logo', arquivo)
+      try {
+        return await fetcher<RespostaLogo>(montarUrl(apiBase, '/lojas/atual/logo'), {
+          method: 'POST',
+          body: formulario,
+          credentials: 'include'
+        })
+      } catch (erro) {
+        throw traduzirErro(erro)
+      }
+    },
+
+    // Telas de negócio (chegam nas próximas ondas).
     listarTutores: (params: ParametrosListagem = {}) =>
-      requisitar<RespostaPaginada<Tutor>>(apiBase, '/tutores', { query: params }),
-    buscarTutor: (id: Id) => requisitar<Tutor>(apiBase, `/tutores/${id}`),
+      pedir<RespostaPaginada<Tutor>>('/tutores', { query: params }),
+    buscarTutor: (id: Id) => pedir<Tutor>(`/tutores/${id}`),
     listarProdutos: (params: ParametrosListagem = {}) =>
-      requisitar<RespostaPaginada<Produto>>(apiBase, '/produtos', { query: params }),
-    buscarFilaDoDia: () => requisitar<ItemFila[]>(apiBase, '/fila'),
+      pedir<RespostaPaginada<Produto>>('/produtos', { query: params }),
+    buscarFilaDoDia: () => pedir<ItemFila[]>('/fila'),
     obterResumoRelatorio: (periodo: Periodo) =>
-      requisitar<RelatorioResumo>(apiBase, '/relatorios/resumo', {
+      pedir<RelatorioResumo>('/relatorios/resumo', {
         query: { de: periodo.de, ate: periodo.ate }
       })
   }

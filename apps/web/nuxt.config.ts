@@ -35,6 +35,9 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
+    // Chamadas de servidor (SSR) precisam de uma URL absoluta para a API.
+    // Em produção, sobrescreva com a variável NUXT_API_BASE.
+    apiBase: 'http://localhost:8787/api/v1',
     public: {
       apiBase: '/api/v1',
       // Enquanto as rotas de negócio não existirem, as telas usam os mocks

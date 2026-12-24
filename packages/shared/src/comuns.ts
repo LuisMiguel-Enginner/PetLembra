@@ -71,6 +71,12 @@ export const CorpoErroSchema = z.object({
 })
 export type CorpoErro = z.infer<typeof CorpoErroSchema>
 
+/** Resposta genérica que devolve apenas uma mensagem ao usuário. */
+export const MensagemSchema = z.object({
+  mensagem: z.string()
+})
+export type Mensagem = z.infer<typeof MensagemSchema>
+
 export const SEXOS_ANIMAL = {
   MACHO: 'macho',
   FEMEA: 'femea',

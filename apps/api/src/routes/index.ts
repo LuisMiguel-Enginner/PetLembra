@@ -1,11 +1,17 @@
 import { Hono } from 'hono'
-import type { Env } from '../env'
+import type { AppEnv } from '../tipos'
 import { saudeRoutes } from './saude'
+import { authRoutes } from './auth'
+import { lojasRoutes } from './lojas'
+import { usuariosRoutes } from './usuarios'
 
 /**
  * Agregador de rotas da API sob /api/v1.
- * Novas rotas (auth, lojas, tutores, ...) são montadas aqui nas próximas ondas.
+ * Novas rotas (tutores, animais, ...) são montadas aqui nas próximas ondas.
  */
-export const apiRoutes = new Hono<{ Bindings: Env }>()
+export const apiRoutes = new Hono<AppEnv>()
 
 apiRoutes.route('/', saudeRoutes)
+apiRoutes.route('/auth', authRoutes)
+apiRoutes.route('/lojas', lojasRoutes)
+apiRoutes.route('/usuarios', usuariosRoutes)
