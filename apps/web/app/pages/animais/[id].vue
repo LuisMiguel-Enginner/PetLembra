@@ -10,7 +10,7 @@ import { useApi } from '~/composables/useApi'
 import { useSessao } from '~/composables/useSessao'
 import { ErroApi } from '~/lib/api/client'
 import { estadoPlaqueta, formatarDataCompleta, hojeSaoPaulo } from '~/utils/datas'
-import { TIPOS_EVENTO, type Produto } from '@petlembra/shared'
+import { TIPOS_EVENTO, TIPOS_PRODUTO, type Produto } from '@petlembra/shared'
 
 definePageMeta({ layout: 'padrao' })
 
@@ -46,8 +46,8 @@ function nomeProduto(produtoId: string): string {
   return mapaProdutos.value.get(produtoId) ?? 'Produto'
 }
 
-const corBase = computed(() => loja.value?.corBase ?? '#12382b')
-const corAcao = computed(() => loja.value?.corAcao ?? '#c8f04b')
+const corBase = computed(() => loja.value?.corBase ?? '#3d2fd1')
+const corAcao = computed(() => loja.value?.corAcao ?? '#ffc233')
 
 const rotuloTipo: Record<string, string> = {
   [TIPOS_EVENTO.COMPRA]: 'Compra',
@@ -59,6 +59,11 @@ const rotuloNatureza: Record<string, string> = {
   correcao: 'Correção',
   estorno: 'Estorno'
 }
+
+/** Ciclo de destaque para a medalha grande do topo: primeiro aberto, senão o primeiro. */
+const cicloDestaque = computed(
+  () => plaquetas.value.find((ciclo) => ciclo.status === 'aberto') ?? plaquetas.value[0] ?? null
+)
 
 const detalhesAnimal = computed(() => {
   if (!animal.value) return []
@@ -73,6 +78,17 @@ const detalhesAnimal = computed(() => {
 function formatarValor(centavos?: number): string {
   if (centavos === undefined) return ''
   return (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+}
+
+/** Cor do marcador da linha do tempo: compra = índigo, aplicação = menta, correção/estorno = gema. */
+function corMarcador(tipo: string, natureza: string): string {
+  if (natureza !== 'normal') return 'bg-gema'
+  return tipo === TIPOS_EVENTO.APLICACAO ? 'bg-menta' : 'bg-indigo'
+}
+
+/** Bloco grande de escolha de produto: ração em gema, demais em menta. */
+function corProduto(tipo: string): string {
+  return tipo === TIPOS_PRODUTO.RACAO ? 'bg-gema' : 'bg-menta'
 }
 
 /* ----- F10: registrar compra em até três toques ----- */
@@ -144,7 +160,7 @@ async function confirmarCompra() {
   <div class="flex flex-col gap-6">
     <NuxtLink
       to="/tutores"
-      class="inline-flex w-fit items-center gap-1 font-texto text-sm text-tinta/70 hover:text-verde focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
+      class="inline-flex min-h-[44px] w-fit items-center gap-1 font-texto text-sm font-semibold text-tinta hover:text-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
     >
       ← Tutores
     </NuxtLink>
@@ -156,19 +172,35 @@ async function confirmarCompra() {
     <p v-else-if="pending" class="font-texto text-sm text-tinta/60">Carregando a ficha…</p>
 
     <template v-else-if="animal && tutor">
-      <header class="flex flex-wrap items-start justify-between gap-4">
-        <div class="min-w-0">
-          <h1 class="font-titulo text-3xl font-bold tracking-tight">{{ animal.nome }}</h1>
-          <p class="mt-1 font-texto text-sm text-tinta/70">Tutor: {{ tutor.nome }}</p>
-          <p class="font-texto text-sm text-tinta/60">{{ tutor.telefone }}</p>
-          <p v-if="detalhesAnimal.length" class="mt-1 font-texto text-sm capitalize text-tinta/60">
+      <!-- Cabeçalho-ficha: dados em bloco cheio + medalha grande ao lado. -->
+      <header class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+        <div class="min-w-0 flex-1 rounded-plaqueta border-2 border-tinta bg-indigo p-5 text-giz">
+          <h1 class="font-titulo text-3xl font-bold tracking-tight text-giz">{{ animal.nome }}</h1>
+          <p class="mt-2 font-texto text-sm text-giz/80">Tutor: {{ tutor.nome }}</p>
+          <p class="font-texto text-sm text-giz/80">{{ tutor.telefone }}</p>
+          <p v-if="detalhesAnimal.length" class="mt-1 font-texto text-sm capitalize text-giz/70">
             {{ detalhesAnimal.join(' · ') }}
           </p>
-          <p v-if="animal.nascimento" class="font-texto text-sm text-tinta/60">
+          <p v-if="animal.nascimento" class="font-texto text-sm text-giz/70">
             Nascimento: {{ formatarDataCompleta(animal.nascimento) }}
           </p>
+          <div class="mt-4">
+            <Botao variante="secundario" @click="abrirRegistro">Registrar compra</Botao>
+          </div>
         </div>
-        <Botao @click="abrirRegistro">Registrar compra</Botao>
+
+        <Plaqueta
+          class="mx-auto shrink-0"
+          tamanho="lg"
+          :nome="animal.nome"
+          :especie="animal.especie"
+          :estado="cicloDestaque ? estadoPlaqueta(cicloDestaque.dataContato, hoje) : 'em_dia'"
+          :progresso="cicloDestaque?.progresso ?? 0"
+          :produto="cicloDestaque ? nomeProduto(cicloDestaque.produtoId) : undefined"
+          :data-contato="cicloDestaque ? formatarDataCompleta(cicloDestaque.dataContato) : undefined"
+          :cor-base="corBase"
+          :cor-acao="corAcao"
+        />
       </header>
 
       <!-- Plaquetas por produto -->
@@ -179,32 +211,35 @@ async function confirmarCompra() {
           Registre a primeira compra para o sistema começar a acompanhar este animal.
         </Aviso>
 
-        <ul v-else class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          <li
-            v-for="ciclo in plaquetas"
-            :key="ciclo.id"
-            class="flex flex-col items-center rounded-plaqueta bg-white p-4 text-center shadow-plq"
-          >
+        <ul
+          v-else
+          class="grid grid-cols-1 justify-items-center gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+        >
+          <li v-for="ciclo in plaquetas" :key="ciclo.id" class="flex flex-col items-center">
             <Plaqueta
+              tamanho="md"
               :nome="animal.nome"
+              :especie="animal.especie"
               :estado="estadoPlaqueta(ciclo.dataContato, hoje)"
               :progresso="ciclo.progresso"
               :produto="nomeProduto(ciclo.produtoId)"
               :data-contato="formatarDataCompleta(ciclo.dataContato)"
               :cor-base="corBase"
               :cor-acao="corAcao"
-              tamanho="sm"
-            />
-            <Selo
-              class="mt-2"
-              :estado="ciclo.status === 'aberto' ? 'em_dia' : 'neutro'"
-              :texto="ciclo.status === 'aberto' ? 'Aguardando' : 'Encerrado'"
-            />
+            >
+              <template #rodape>
+                <Selo
+                  class="mt-2"
+                  :estado="ciclo.status === 'aberto' ? 'em_dia' : 'neutro'"
+                  :texto="ciclo.status === 'aberto' ? 'Aguardando' : 'Encerrado'"
+                />
+              </template>
+            </Plaqueta>
           </li>
         </ul>
       </section>
 
-      <!-- Linha do tempo do cuidado -->
+      <!-- Linha do tempo do cuidado: trilho vertical com marcadores coloridos. -->
       <section class="flex flex-col gap-3">
         <h2 class="font-titulo text-lg font-semibold">Linha do tempo</h2>
 
@@ -212,36 +247,40 @@ async function confirmarCompra() {
           As compras e aplicações deste animal aparecem aqui.
         </Aviso>
 
-        <ul v-else class="flex flex-col gap-2 rounded-plaqueta bg-white p-4 shadow-plq">
-          <li
-            v-for="evento in linhaDoTempo"
-            :key="evento.id"
-            class="flex flex-wrap items-start justify-between gap-3 border-b border-tinta/10 pb-2 last:border-0 last:pb-0"
-          >
-            <div class="min-w-0">
-              <p class="font-texto text-sm text-tinta/60">
-                {{ formatarDataCompleta(evento.data) }}
-              </p>
-              <p class="font-titulo font-semibold">
-                {{ rotuloTipo[evento.tipo] }} · {{ nomeProduto(evento.produtoId) }}
-              </p>
-              <p class="font-texto text-sm text-tinta/60">
-                <span v-if="evento.quantidade">Qtd {{ evento.quantidade }}</span>
-                <span v-if="evento.valorCentavos !== undefined">
-                  <span v-if="evento.quantidade"> · </span>{{ formatarValor(evento.valorCentavos) }}
-                </span>
-              </p>
-              <p v-if="evento.observacoes" class="font-texto text-sm text-tinta/70">
-                {{ evento.observacoes }}
-              </p>
-            </div>
-            <Selo
-              v-if="evento.natureza !== 'normal'"
-              estado="neutro"
-              :texto="rotuloNatureza[evento.natureza]"
+        <ol v-else class="flex flex-col gap-5 border-l-2 border-tinta pl-6">
+          <li v-for="evento in linhaDoTempo" :key="evento.id" class="relative">
+            <span
+              class="absolute -left-8 top-1 h-3.5 w-3.5 rounded-pilula border-2 border-tinta"
+              :class="corMarcador(evento.tipo, evento.natureza)"
+              aria-hidden="true"
             />
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="font-texto text-sm font-semibold text-tinta/70">
+                  {{ formatarDataCompleta(evento.data) }}
+                </p>
+                <p class="font-titulo font-semibold">
+                  {{ rotuloTipo[evento.tipo] }} · {{ nomeProduto(evento.produtoId) }}
+                </p>
+                <p class="font-texto text-sm text-tinta/70">
+                  <span v-if="evento.quantidade">Qtd {{ evento.quantidade }}</span>
+                  <span v-if="evento.valorCentavos !== undefined">
+                    <span v-if="evento.quantidade"> · </span
+                    >{{ formatarValor(evento.valorCentavos) }}
+                  </span>
+                </p>
+                <p v-if="evento.observacoes" class="font-texto text-sm text-tinta/70">
+                  {{ evento.observacoes }}
+                </p>
+              </div>
+              <Selo
+                v-if="evento.natureza !== 'normal'"
+                estado="neutro"
+                :texto="rotuloNatureza[evento.natureza]"
+              />
+            </div>
           </li>
-        </ul>
+        </ol>
       </section>
     </template>
 
@@ -276,11 +315,12 @@ async function confirmarCompra() {
           <li v-for="produto in produtosAtivos" :key="produto.id">
             <button
               type="button"
-              class="flex min-h-[56px] w-full items-center justify-between gap-2 rounded-plaqueta border border-tinta/15 bg-white px-4 py-3 text-left font-texto transition-colors hover:border-verde focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
+              class="flex min-h-[56px] w-full items-center justify-between gap-3 rounded-plaqueta border-2 border-tinta px-4 py-3 text-left font-texto text-tinta transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tinta focus-visible:ring-offset-2 focus-visible:ring-offset-giz active:translate-x-[2px] active:translate-y-[2px]"
+              :class="corProduto(produto.tipo)"
               @click="escolherProduto(produto)"
             >
-              <span class="font-medium">{{ produto.nome }}</span>
-              <span class="text-sm text-tinta/60">volta a cada {{ produto.duracaoDias }} dias</span>
+              <span class="font-titulo font-semibold">{{ produto.nome }}</span>
+              <span class="text-sm text-tinta/70">volta a cada {{ produto.duracaoDias }} dias</span>
             </button>
           </li>
         </ul>

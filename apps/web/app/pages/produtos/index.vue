@@ -111,6 +111,17 @@ async function alternarAtivo(produto: Produto) {
       <Botao @click="abrirNovo">Novo produto</Botao>
     </header>
 
+    <!-- Faixa do conceito: registrar a compra de um cliente em três toques. -->
+    <aside
+      class="rounded-plaqueta border-2 border-tinta bg-indigo p-4 text-giz"
+      aria-label="Como registrar uma compra"
+    >
+      <p class="font-titulo text-lg font-semibold">Registrar a compra leva três toques</p>
+      <p class="mt-1 font-texto text-sm font-medium text-giz/80">
+        Escolher o produto → confirmar a data → confirmar.
+      </p>
+    </aside>
+
     <Aviso v-if="error" tipo="erro" titulo="Não foi possível carregar os produtos">
       {{ error.message }}
     </Aviso>
@@ -121,30 +132,41 @@ async function alternarAtivo(produto: Produto) {
       Cadastre a ração e os produtos de manutenção para o sistema calcular quando chamar de volta.
     </Aviso>
 
-    <ul v-else class="flex flex-col gap-3">
-      <li
-        v-for="produto in produtos"
-        :key="produto.id"
-        class="flex flex-wrap items-center justify-between gap-3 rounded-plaqueta bg-white p-4 shadow-plq"
-      >
-        <div class="min-w-0">
-          <p class="font-titulo text-lg font-semibold">{{ produto.nome }}</p>
-          <p class="font-texto text-sm text-tinta/70">
-            {{ rotuloTipo[produto.tipo] }} · volta a cada {{ produto.duracaoDias }} dias
-          </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <Selo
-            :estado="produto.ativo ? 'em_dia' : 'neutro'"
-            :texto="produto.ativo ? 'Ativo' : 'Inativo'"
-          />
-          <Botao variante="fantasma" @click="alternarAtivo(produto)">
-            {{ produto.ativo ? 'Desativar' : 'Ativar' }}
-          </Botao>
-          <Botao variante="fantasma" @click="abrirEdicao(produto)">Editar</Botao>
-        </div>
-      </li>
-    </ul>
+    <section v-else aria-labelledby="prateleira-titulo" class="flex flex-col gap-3">
+      <h2 id="prateleira-titulo" class="sr-only">Prateleira de produtos</h2>
+      <ul class="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+        <li v-for="produto in produtos" :key="produto.id" class="flex flex-col">
+          <article
+            class="flex flex-1 flex-col gap-2 rounded-plaqueta border-2 border-tinta p-4 text-tinta"
+            :class="produto.tipo === TIPOS_PRODUTO.RACAO ? 'bg-gema' : 'bg-menta'"
+          >
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <h3 class="min-w-0 break-words font-titulo text-lg font-semibold">
+                {{ produto.nome }}
+              </h3>
+              <Selo
+                :estado="produto.ativo ? 'em_dia' : 'neutro'"
+                :texto="produto.ativo ? 'Ativo' : 'Inativo'"
+              />
+            </div>
+
+            <p class="font-texto text-sm font-semibold">{{ rotuloTipo[produto.tipo] }}</p>
+
+            <p class="font-titulo text-2xl font-bold leading-tight">
+              volta a cada {{ produto.duracaoDias }} dias
+            </p>
+
+            <div class="mt-auto flex flex-wrap items-center gap-2 pt-2">
+              <Botao variante="fantasma" @click="alternarAtivo(produto)">
+                {{ produto.ativo ? 'Desativar' : 'Ativar' }}
+              </Botao>
+              <Botao variante="fantasma" @click="abrirEdicao(produto)">Editar</Botao>
+            </div>
+          </article>
+          <div class="mt-2 h-1.5 rounded-pilula bg-tinta" aria-hidden="true" />
+        </li>
+      </ul>
+    </section>
 
     <Modal
       :aberto="aberto"
@@ -161,7 +183,7 @@ async function alternarAtivo(produto: Produto) {
           <select
             id="produto-tipo"
             v-model="form.tipo"
-            class="min-h-[44px] rounded-plaqueta border border-tinta/20 bg-white px-3 py-2 font-texto text-tinta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
+            class="min-h-[44px] rounded-plaqueta border-2 border-tinta/30 bg-giz px-3 py-2 font-texto text-tinta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
           >
             <option :value="TIPOS_PRODUTO.RACAO">Ração</option>
             <option :value="TIPOS_PRODUTO.PADRAO">Padrão</option>

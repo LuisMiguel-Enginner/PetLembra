@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
+import RostoAnimal from '~/components/RostoAnimal.vue'
 import Aviso from '~/components/ui/Aviso.vue'
 import Botao from '~/components/ui/Botao.vue'
 import Campo from '~/components/ui/Campo.vue'
@@ -31,7 +32,7 @@ function buscar() {
   termoAplicado.value = termo.value.trim()
 }
 
-/* ----- Animais por tutor (expansão na lista) ----- */
+/* ----- Animais por tutor (miniaturas na lista e expansão) ----- */
 const abertos = ref<Record<string, boolean>>({})
 const animais = ref<Record<string, Animal[]>>({})
 const carregandoAnimais = ref<Record<string, boolean>>({})
@@ -40,6 +41,35 @@ const erroAnimais = ref<Record<string, string>>({})
 async function recarregarAnimais(tutorId: string) {
   animais.value[tutorId] = await api.listarAnimais({ tutorId })
 }
+
+/** Busca, em paralelo, os animais de cada tutor listado que ainda não foi carregado. */
+async function carregarMiniaturas(ids: string[]) {
+  await Promise.all(
+    ids.map(async (tutorId) => {
+      if (animais.value[tutorId] || carregandoAnimais.value[tutorId]) return
+      carregandoAnimais.value[tutorId] = true
+      erroAnimais.value[tutorId] = ''
+      try {
+        await recarregarAnimais(tutorId)
+      } catch (erro) {
+        // Falha silenciosa: a miniatura mostra "—" quando não dá para carregar.
+        erroAnimais.value[tutorId] =
+          erro instanceof ErroApi ? erro.message : 'Não foi possível carregar os animais.'
+      } finally {
+        carregandoAnimais.value[tutorId] = false
+      }
+    })
+  )
+}
+
+// Dispara o carregamento das miniaturas sempre que a lista de tutores muda.
+watch(
+  tutores,
+  (lista) => {
+    carregarMiniaturas(lista.map((tutor) => tutor.id))
+  },
+  { immediate: true }
+)
 
 async function alternarAnimais(tutor: Tutor) {
   const aberto = abertos.value[tutor.id] ?? false
@@ -193,26 +223,64 @@ async function salvarAnimal() {
       Ajuste a busca ou cadastre um novo tutor.
     </Aviso>
 
-    <ul v-else class="flex flex-col gap-3">
-      <li v-for="tutor in tutores" :key="tutor.id" class="rounded-plaqueta bg-white p-4 shadow-plq">
+    <ul v-else class="flex flex-col gap-4">
+      <li
+        v-for="tutor in tutores"
+        :key="tutor.id"
+        class="flex flex-col gap-4 rounded-plaqueta border-2 border-tinta bg-giz p-4"
+      >
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div class="min-w-0">
-            <p class="font-titulo text-lg font-semibold">{{ tutor.nome }}</p>
+            <p class="font-titulo text-lg font-bold sm:text-xl">{{ tutor.nome }}</p>
             <p class="font-texto text-sm text-tinta/70">{{ tutor.telefone }}</p>
-            <p v-if="tutor.email" class="font-texto text-sm text-tinta/60">{{ tutor.email }}</p>
+            <p v-if="tutor.email" class="truncate font-texto text-sm text-tinta/60">
+              {{ tutor.email }}
+            </p>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <Selo
-              :estado="tutor.consentimento ? 'em_dia' : 'neutro'"
-              :texto="tutor.consentimento ? 'Avisar: sim' : 'Avisar: não'"
-            />
-            <Botao variante="fantasma" @click="alternarAnimais(tutor)">
-              {{ abertos[tutor.id] ? 'Ocultar animais' : 'Ver animais' }}
-            </Botao>
-          </div>
+          <Selo
+            :estado="tutor.consentimento ? 'em_dia' : 'neutro'"
+            :texto="tutor.consentimento ? 'Avisar: sim' : 'Avisar: não'"
+          />
         </div>
 
-        <div v-if="abertos[tutor.id]" class="mt-3 border-t border-tinta/10 pt-3">
+        <!-- Animais do tutor em miniatura (mini-medalhas). -->
+        <p
+          v-if="carregandoAnimais[tutor.id] && !animais[tutor.id]"
+          class="font-texto text-sm text-tinta/60"
+        >
+          Carregando animais…
+        </p>
+        <ul v-else-if="(animais[tutor.id] ?? []).length > 0" class="flex flex-wrap gap-3">
+          <li
+            v-for="animal in animais[tutor.id]"
+            :key="animal.id"
+            class="flex w-16 flex-col items-center gap-1"
+          >
+            <span
+              class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-pilula border-2 border-tinta bg-gema [&>svg]:h-8 [&>svg]:w-8"
+              aria-hidden="true"
+            >
+              <RostoAnimal :especie="animal.especie" cor="#1d1442" detalhe="#f7f6fd" />
+            </span>
+            <span
+              class="w-full truncate text-center font-texto text-xs text-tinta"
+              :title="animal.nome"
+            >
+              {{ animal.nome }}
+            </span>
+          </li>
+        </ul>
+        <p v-else-if="erroAnimais[tutor.id]" class="font-texto text-sm text-tinta/60">—</p>
+        <p v-else class="font-texto text-sm text-tinta/60">Sem animais cadastrados.</p>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <Botao variante="fantasma" @click="alternarAnimais(tutor)">
+            {{ abertos[tutor.id] ? 'Ocultar animais' : 'Ver animais' }}
+          </Botao>
+          <Botao variante="fantasma" @click="abrirNovoAnimal(tutor)">Adicionar animal</Botao>
+        </div>
+
+        <div v-if="abertos[tutor.id]" class="border-t-2 border-tinta/10 pt-3">
           <p v-if="carregandoAnimais[tutor.id]" class="font-texto text-sm text-tinta/60">
             Carregando animais…
           </p>
@@ -223,7 +291,7 @@ async function salvarAnimal() {
             <li v-for="animal in animais[tutor.id]" :key="animal.id">
               <NuxtLink
                 :to="`/animais/${animal.id}`"
-                class="flex items-center justify-between gap-2 rounded-plaqueta px-3 py-2 font-texto text-sm hover:bg-nevoa focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
+                class="flex min-h-[44px] items-center justify-between gap-2 rounded-plaqueta border-2 border-transparent px-3 py-2 font-texto text-sm hover:border-tinta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
               >
                 <span class="font-medium">{{ animal.nome }}</span>
                 <span class="text-tinta/60">
@@ -235,10 +303,6 @@ async function salvarAnimal() {
           <p v-else class="font-texto text-sm text-tinta/60">
             Este tutor ainda não tem animais cadastrados.
           </p>
-
-          <div class="mt-3">
-            <Botao variante="fantasma" @click="abrirNovoAnimal(tutor)">Adicionar animal</Botao>
-          </div>
         </div>
       </li>
     </ul>
@@ -333,7 +397,7 @@ async function salvarAnimal() {
             <select
               id="animal-porte"
               v-model="formAnimal.porte"
-              class="min-h-[44px] rounded-plaqueta border border-tinta/20 bg-white px-3 py-2 font-texto text-tinta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
+              class="min-h-[44px] rounded-plaqueta border-2 border-tinta bg-giz px-3 py-2 font-texto text-tinta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
             >
               <option value="">—</option>
               <option v-for="porte in Object.values(PORTES)" :key="porte" :value="porte">
@@ -346,7 +410,7 @@ async function salvarAnimal() {
             <select
               id="animal-sexo"
               v-model="formAnimal.sexo"
-              class="min-h-[44px] rounded-plaqueta border border-tinta/20 bg-white px-3 py-2 font-texto text-tinta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
+              class="min-h-[44px] rounded-plaqueta border-2 border-tinta bg-giz px-3 py-2 font-texto text-tinta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
             >
               <option value="">—</option>
               <option v-for="sexo in Object.values(SEXOS_ANIMAL)" :key="sexo" :value="sexo">
