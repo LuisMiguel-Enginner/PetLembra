@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import Aviso from '~/components/ui/Aviso.vue'
 import Botao from '~/components/ui/Botao.vue'
 import Campo from '~/components/ui/Campo.vue'
+import EstadoBicho from '~/components/EstadoBicho.vue'
 import Modal from '~/components/ui/Modal.vue'
 import Selo from '~/components/ui/Selo.vue'
 import { useApi } from '~/composables/useApi'
@@ -93,23 +94,28 @@ async function desbloquear(loja: LojaPlataforma) {
       </p>
     </header>
 
-    <Aviso v-if="error" tipo="erro" titulo="Não foi possível carregar as lojas">
+    <EstadoBicho v-if="error" tom="erro" titulo="Não foi possível carregar as lojas">
       {{ error.message }}
-    </Aviso>
+    </EstadoBicho>
 
     <Aviso v-if="erroAcao" tipo="erro">{{ erroAcao }}</Aviso>
 
-    <p v-if="pending" class="font-texto text-sm text-tinta/60">Carregando as lojas…</p>
+    <EstadoBicho v-if="pending" tom="carregando" titulo="Carregando as lojas…" />
 
-    <Aviso v-else-if="lojas.length === 0" tipo="info" titulo="Nenhuma loja cadastrada">
+    <EstadoBicho
+      v-else-if="lojas.length === 0"
+      especie="cavalo"
+      tom="vazio"
+      titulo="Nenhuma loja cadastrada"
+    >
       Quando uma loja se cadastrar, ela aparece aqui.
-    </Aviso>
+    </EstadoBicho>
 
     <ul v-else class="flex flex-col gap-3">
       <li
         v-for="loja in lojas"
         :key="loja.id"
-        class="rounded-plaqueta bg-white p-4 shadow-plq"
+        class="rounded-plaqueta border-2 border-tinta bg-giz p-4"
       >
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div class="min-w-0">

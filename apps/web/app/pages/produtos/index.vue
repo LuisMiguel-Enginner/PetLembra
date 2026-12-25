@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import Aviso from '~/components/ui/Aviso.vue'
+import EstadoBicho from '~/components/EstadoBicho.vue'
 import Botao from '~/components/ui/Botao.vue'
 import Campo from '~/components/ui/Campo.vue'
 import Modal from '~/components/ui/Modal.vue'
@@ -122,15 +123,20 @@ async function alternarAtivo(produto: Produto) {
       </p>
     </aside>
 
-    <Aviso v-if="error" tipo="erro" titulo="Não foi possível carregar os produtos">
+    <EstadoBicho v-if="error" tom="erro" titulo="Não foi possível carregar os produtos">
       {{ error.message }}
-    </Aviso>
+    </EstadoBicho>
 
-    <p v-if="pending" class="font-texto text-sm text-tinta/60">Carregando produtos…</p>
+    <EstadoBicho v-if="pending" tom="carregando" titulo="Carregando produtos…" />
 
-    <Aviso v-else-if="produtos.length === 0" tipo="info" titulo="Nenhum produto cadastrado">
+    <EstadoBicho
+      v-else-if="produtos.length === 0"
+      especie="bovino"
+      tom="vazio"
+      titulo="Nenhum produto cadastrado"
+    >
       Cadastre a ração e os produtos de manutenção para o sistema calcular quando chamar de volta.
-    </Aviso>
+    </EstadoBicho>
 
     <section v-else aria-labelledby="prateleira-titulo" class="flex flex-col gap-3">
       <h2 id="prateleira-titulo" class="sr-only">Prateleira de produtos</h2>
@@ -210,7 +216,7 @@ async function alternarAtivo(produto: Produto) {
           <input
             v-model="form.ativo"
             type="checkbox"
-            class="h-5 w-5 shrink-0 rounded border-tinta/30 text-verde focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
+            class="h-5 w-5 shrink-0 rounded border-tinta/30 text-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
           />
           <span>Produto ativo</span>
         </label>

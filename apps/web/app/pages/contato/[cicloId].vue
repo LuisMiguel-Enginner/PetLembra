@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import Plaqueta from '~/components/Plaqueta.vue'
+import EstadoBicho from '~/components/EstadoBicho.vue'
 import Aviso from '~/components/ui/Aviso.vue'
 import Botao from '~/components/ui/Botao.vue'
 import Selo from '~/components/ui/Selo.vue'
@@ -126,19 +127,24 @@ async function registrar(resultado: ResultadoContato, adiadoDias?: DiasAdiamento
       ← Hoje
     </NuxtLink>
 
-    <p v-if="carregandoFila" class="font-texto text-sm text-tinta/60">Carregando o contato…</p>
+    <EstadoBicho v-if="carregandoFila" tom="carregando" titulo="Carregando o contato…" />
 
-    <Aviso v-else-if="erroFila" tipo="erro" titulo="Não foi possível carregar o contato">
+    <EstadoBicho v-else-if="erroFila" tom="erro" titulo="Não foi possível carregar o contato">
       {{ erroFila.message }}
-    </Aviso>
+    </EstadoBicho>
 
-    <Aviso v-else-if="!item" tipo="atencao" titulo="Contato não encontrado">
+    <EstadoBicho
+      v-else-if="!item"
+      especie="gato"
+      tom="erro"
+      titulo="Contato não encontrado"
+    >
       Esta plaqueta pode já ter sido chamada, adiada ou saído da fila. Abra a tela Hoje para ver a
       fila atual.
-      <div class="mt-3">
+      <template #acao>
         <Botao @click="irParaHoje">Ir para Hoje</Botao>
-      </div>
-    </Aviso>
+      </template>
+    </EstadoBicho>
 
     <template v-else>
       <header class="flex flex-wrap items-start justify-between gap-4">

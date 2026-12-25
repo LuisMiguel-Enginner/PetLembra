@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import Plaqueta from '~/components/Plaqueta.vue'
+import EstadoBicho from '~/components/EstadoBicho.vue'
 import Aviso from '~/components/ui/Aviso.vue'
 import Botao from '~/components/ui/Botao.vue'
 import Campo from '~/components/ui/Campo.vue'
@@ -165,11 +166,11 @@ async function confirmarCompra() {
       ← Tutores
     </NuxtLink>
 
-    <Aviso v-if="error" tipo="erro" titulo="Não foi possível carregar a ficha">
+    <EstadoBicho v-if="error" tom="erro" titulo="Não foi possível carregar a ficha">
       {{ error.message }}
-    </Aviso>
+    </EstadoBicho>
 
-    <p v-else-if="pending" class="font-texto text-sm text-tinta/60">Carregando a ficha…</p>
+    <EstadoBicho v-else-if="pending" tom="carregando" titulo="Carregando a ficha…" />
 
     <template v-else-if="animal && tutor">
       <!-- Cabeçalho-ficha: dados em bloco cheio + medalha grande ao lado. -->
@@ -207,9 +208,14 @@ async function confirmarCompra() {
       <section class="flex flex-col gap-3">
         <h2 class="font-titulo text-lg font-semibold">Plaquetas</h2>
 
-        <Aviso v-if="plaquetas.length === 0" tipo="info" titulo="Nenhum ciclo ainda">
+        <EstadoBicho
+          v-if="plaquetas.length === 0"
+          especie="coelho"
+          tom="vazio"
+          titulo="Nenhum ciclo ainda"
+        >
           Registre a primeira compra para o sistema começar a acompanhar este animal.
-        </Aviso>
+        </EstadoBicho>
 
         <ul
           v-else
@@ -243,9 +249,9 @@ async function confirmarCompra() {
       <section class="flex flex-col gap-3">
         <h2 class="font-titulo text-lg font-semibold">Linha do tempo</h2>
 
-        <Aviso v-if="linhaDoTempo.length === 0" tipo="info" titulo="Sem histórico">
+        <EstadoBicho v-if="linhaDoTempo.length === 0" tom="vazio" titulo="Sem histórico">
           As compras e aplicações deste animal aparecem aqui.
-        </Aviso>
+        </EstadoBicho>
 
         <ol v-else class="flex flex-col gap-5 border-l-2 border-tinta pl-6">
           <li v-for="evento in linhaDoTempo" :key="evento.id" class="relative">

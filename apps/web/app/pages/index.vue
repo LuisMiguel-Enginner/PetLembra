@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import Plaqueta from '~/components/Plaqueta.vue'
-import Aviso from '~/components/ui/Aviso.vue'
+import EstadoBicho from '~/components/EstadoBicho.vue'
 import Botao from '~/components/ui/Botao.vue'
 import { useApi } from '~/composables/useApi'
 import { useContatoPendente } from '~/composables/useContatoPendente'
@@ -54,9 +54,9 @@ function voltarParaHoje() {
       </Botao>
     </header>
 
-    <Aviso v-if="error" tipo="erro" titulo="Não foi possível carregar a fila">
+    <EstadoBicho v-if="error" tom="erro" titulo="Não foi possível carregar a fila">
       {{ error.message }}
-    </Aviso>
+    </EstadoBicho>
 
     <!-- Contador grande: quantos ficam a chamar no dia escolhido. -->
     <section
@@ -112,11 +112,16 @@ function voltarParaHoje() {
     <section class="flex flex-col gap-3">
       <h2 class="font-titulo text-lg font-semibold text-tinta">Varal de coleiras</h2>
 
-      <p v-if="pending" class="font-texto text-sm text-tinta/60">Carregando a fila…</p>
+      <EstadoBicho v-if="pending" tom="carregando" titulo="Carregando a fila…" />
 
-      <Aviso v-else-if="itens.length === 0" tipo="info" titulo="Nada para chamar neste dia">
+      <EstadoBicho
+        v-else-if="itens.length === 0"
+        especie="cachorro"
+        tom="vazio"
+        titulo="Nada para chamar neste dia"
+      >
         Quando chegar a data de contato de um cliente, a plaqueta dele aparece aqui.
-      </Aviso>
+      </EstadoBicho>
 
       <div v-else class="relative">
         <!-- Corda do varal: barra fina em tinta (desktop). -->

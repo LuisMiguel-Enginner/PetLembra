@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import RostoAnimal from '~/components/RostoAnimal.vue'
+import EstadoBicho from '~/components/EstadoBicho.vue'
 import Aviso from '~/components/ui/Aviso.vue'
 import Botao from '~/components/ui/Botao.vue'
 import Campo from '~/components/ui/Campo.vue'
@@ -213,15 +214,20 @@ async function salvarAnimal() {
       <Botao tipo="submit" variante="secundario">Buscar</Botao>
     </form>
 
-    <Aviso v-if="error" tipo="erro" titulo="Não foi possível carregar os tutores">
+    <EstadoBicho v-if="error" tom="erro" titulo="Não foi possível carregar os tutores">
       {{ error.message }}
-    </Aviso>
+    </EstadoBicho>
 
-    <p v-if="pending" class="font-texto text-sm text-tinta/60">Carregando tutores…</p>
+    <EstadoBicho v-if="pending" tom="carregando" titulo="Carregando tutores…" />
 
-    <Aviso v-else-if="tutores.length === 0" tipo="info" titulo="Nenhum tutor encontrado">
+    <EstadoBicho
+      v-else-if="tutores.length === 0"
+      especie="gato"
+      tom="vazio"
+      titulo="Nenhum tutor encontrado"
+    >
       Ajuste a busca ou cadastre um novo tutor.
-    </Aviso>
+    </EstadoBicho>
 
     <ul v-else class="flex flex-col gap-4">
       <li
@@ -364,7 +370,7 @@ async function salvarAnimal() {
           <input
             v-model="formTutor.consentimento"
             type="checkbox"
-            class="mt-1 h-5 w-5 shrink-0 rounded border-tinta/30 text-verde focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
+            class="mt-1 h-5 w-5 shrink-0 rounded border-tinta/30 text-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
           />
           <span>O cliente autoriza receber o aviso de recompra (LGPD).</span>
         </label>

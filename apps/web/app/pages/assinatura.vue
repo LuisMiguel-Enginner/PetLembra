@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import Aviso from '~/components/ui/Aviso.vue'
 import Botao from '~/components/ui/Botao.vue'
 import Selo from '~/components/ui/Selo.vue'
+import EstadoBicho from '~/components/EstadoBicho.vue'
 import { useApi } from '~/composables/useApi'
 import { useSessao } from '~/composables/useSessao'
 import { ErroApi } from '~/lib/api/client'
@@ -86,11 +87,15 @@ function formatarValor(centavos: number): string {
       <p class="mt-1 font-texto text-sm text-tinta/70">O plano da sua loja no PetLembra.</p>
     </header>
 
-    <Aviso v-if="error" tipo="erro" titulo="Não foi possível carregar a assinatura">
-      {{ error.message }}
-    </Aviso>
+    <EstadoBicho v-if="pending" tom="carregando" titulo="Carregando a assinatura…" />
 
-    <p v-else-if="pending" class="font-texto text-sm text-tinta/60">Carregando a assinatura…</p>
+    <EstadoBicho
+      v-else-if="error"
+      tom="erro"
+      titulo="Não foi possível carregar a assinatura"
+    >
+      {{ error.message }}
+    </EstadoBicho>
 
     <template v-else>
       <Aviso v-if="emAtraso" tipo="atencao" titulo="Pagamento pendente">
@@ -98,7 +103,7 @@ function formatarValor(centavos: number): string {
       </Aviso>
 
       <!-- Situação atual -->
-      <section v-if="assinatura" class="rounded-plaqueta bg-white p-4 shadow-plq">
+      <section v-if="assinatura" class="rounded-plaqueta border-2 border-tinta bg-giz p-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="font-titulo text-lg font-semibold">Situação atual</h2>
           <Selo :estado="infoStatus.estado" :texto="infoStatus.selo" />
@@ -132,12 +137,17 @@ function formatarValor(centavos: number): string {
         </dl>
       </section>
 
-      <Aviso v-else tipo="info" titulo="Sua loja ainda não tem um plano">
+      <EstadoBicho
+        v-else
+        especie="cachorro"
+        tom="vazio"
+        titulo="Sua loja ainda não tem um plano"
+      >
         Escolha um plano abaixo para ativar os lembretes. Os primeiros dias são por nossa conta.
-      </Aviso>
+      </EstadoBicho>
 
       <!-- Escolha de plano -->
-      <section class="rounded-plaqueta bg-white p-4 shadow-plq">
+      <section class="rounded-plaqueta border-2 border-tinta bg-giz p-4">
         <h2 class="font-titulo text-lg font-semibold">
           {{ assinatura ? 'Trocar de plano' : 'Escolher plano' }}
         </h2>
@@ -151,10 +161,11 @@ function formatarValor(centavos: number): string {
           <div
             v-for="plano in planos"
             :key="plano.valor"
-            class="flex flex-col gap-2 rounded-plaqueta border border-tinta/10 p-4"
+            class="flex flex-col gap-2 rounded-plaqueta border-2 border-tinta p-4 text-tinta"
+            :class="assinatura?.plano === plano.valor ? 'bg-gema' : 'bg-giz'"
           >
             <p class="font-titulo text-base font-semibold">{{ plano.nome }}</p>
-            <p class="font-titulo text-2xl font-bold text-verde">
+            <p class="font-titulo text-3xl font-bold">
               {{ formatarValor(VALOR_PLANOS[plano.valor]) }}
               <span class="font-texto text-sm font-normal text-tinta/60">/mês</span>
             </p>
