@@ -33,7 +33,31 @@ export const PreviaImportacaoSchema = z.object({
 })
 export type PreviaImportacao = z.infer<typeof PreviaImportacaoSchema>
 
+/** Corpo da prévia: o conteúdo do CSV enviado como texto. */
+export const ImportarCsvSchema = z.object({
+  csv: z.string().min(1, { message: 'Envie o conteúdo do CSV.' })
+})
+export type ImportarCsv = z.infer<typeof ImportarCsvSchema>
+
+/**
+ * Confirmação da importação. O cliente reenvia as linhas já validadas na prévia
+ * (a API não guarda o CSV em parte alguma) e o servidor garante que reimportar
+ * não duplica nada.
+ */
 export const ConfirmarImportacaoSchema = z.object({
-  confirmar: z.boolean()
+  confirmar: z.literal(true, {
+    errorMap: () => ({ message: 'Confirme a importação para continuar.' })
+  }),
+  linhas: z.array(LinhaCsvSchema).min(1, { message: 'Nenhuma linha válida para importar.' })
 })
 export type ConfirmarImportacao = z.infer<typeof ConfirmarImportacaoSchema>
+
+/** Resumo do que a importação criou ou reaproveitou. */
+export const ResultadoImportacaoSchema = z.object({
+  tutoresCriados: z.number().int().nonnegative(),
+  animaisCriados: z.number().int().nonnegative(),
+  produtosCriados: z.number().int().nonnegative(),
+  comprasImportadas: z.number().int().nonnegative(),
+  comprasIgnoradas: z.number().int().nonnegative()
+})
+export type ResultadoImportacao = z.infer<typeof ResultadoImportacaoSchema>

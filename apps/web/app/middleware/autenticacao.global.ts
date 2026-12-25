@@ -1,7 +1,14 @@
 import { useSessao } from '~/composables/useSessao'
 
-/** Rotas liberadas sem sessão: acesso e recuperação. */
-const ROTAS_PUBLICAS = ['/entrar', '/cadastro', '/recuperar-senha', '/redefinir-senha', '/convite']
+/** Rotas liberadas sem sessão: landing, acesso e recuperação. */
+const ROTAS_PUBLICAS = [
+  '/bem-vindo',
+  '/entrar',
+  '/cadastro',
+  '/recuperar-senha',
+  '/redefinir-senha',
+  '/convite'
+]
 
 /**
  * Protege as rotas internas: sem sessão, manda para /entrar guardando o destino.
@@ -9,20 +16,28 @@ const ROTAS_PUBLICAS = ['/entrar', '/cadastro', '/recuperar-senha', '/redefinir-
  * A sessão é confirmada no servidor (cookie HttpOnly) uma única vez por navegação.
  */
 export default defineNuxtRouteMiddleware(async (to) => {
-  const { carregada, carregar, estaLogado } = useSessao()
+  const { carregada, carregar, estaLogado, ehAdmin } = useSessao()
   const rotaPublica = to.meta.publica === true || ROTAS_PUBLICAS.includes(to.path)
+  const rotaAdmin = to.path === '/admin' || to.path.startsWith('/admin/')
 
   if (!carregada.value) await carregar()
 
+  const autenticado = estaLogado.value || ehAdmin.value
+  const destinoInicial = ehAdmin.value ? '/admin' : '/'
+
   if (rotaPublica) {
     // Quem já está logado não precisa ver login nem cadastro.
-    if ((to.path === '/entrar' || to.path === '/cadastro') && estaLogado.value) {
-      return navigateTo('/')
+    if ((to.path === '/entrar' || to.path === '/cadastro') && autenticado) {
+      return navigateTo(destinoInicial)
     }
     return
   }
 
-  if (!estaLogado.value) {
+  if (!autenticado) {
     return navigateTo({ path: '/entrar', query: { redirecionar: to.fullPath } })
   }
+
+  // O admin da plataforma vive só no painel; a loja nunca acessa o painel.
+  if (ehAdmin.value && !rotaAdmin) return navigateTo('/admin')
+  if (estaLogado.value && rotaAdmin) return navigateTo('/')
 })

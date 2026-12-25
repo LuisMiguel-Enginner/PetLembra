@@ -72,15 +72,16 @@ describe('POST /auth/login', () => {
     expect(corpo.erro.codigo).toBe('CREDENCIAIS_INVALIDAS')
   })
 
-  it('bloqueia o admin da plataforma nesta onda com 403', async () => {
+  it('autentica o admin da plataforma com loja nula', async () => {
     const res = await app.request(
       '/api/v1/auth/login',
       json({ email: 'admin@petlembra.com.br', senha: 'petlembra123' }),
       ambiente.env
     )
-    expect(res.status).toBe(403)
-    const corpo = (await res.json()) as { erro: { codigo: string } }
-    expect(corpo.erro.codigo).toBe('ACESSO_ADMIN_INDISPONIVEL')
+    expect(res.status).toBe(200)
+    const corpo = (await res.json()) as { usuario: { perfil: string }; loja: unknown }
+    expect(corpo.usuario.perfil).toBe('admin_plataforma')
+    expect(corpo.loja).toBeNull()
   })
 
   it('devolve erro por campo quando o corpo é inválido', async () => {

@@ -64,6 +64,8 @@ export async function criarAmbiente(): Promise<Ambiente> {
     API_VERSION: 'v1',
     APP_URL: 'http://localhost:3000',
     JWT_SECRET: SEGREDO_TESTE,
+    ASAAS_API_KEY: 'chave-de-teste',
+    ASAAS_WEBHOOK_TOKEN: 'token-de-teste',
     DB: db,
     BUCKET: bucket
   } as unknown as Env
@@ -98,5 +100,7 @@ export async function entrarComo(
 /** Email do dono de cada loja do seed (migração 0002). */
 export const DONO_AMIGO_FIEL = 'dono@amigofiel.com.br'
 export const DONO_BOI_FORTE = 'dono@boiforte.com.br'
+/** Email do administrador da plataforma (sem loja) do seed. */
+export const ADMIN_PLATAFORMA = 'admin@petlembra.com.br'
 export const LOJA_AMIGO_FIEL = '11111111-1111-4111-8111-111111111111'
 export const LOJA_BOI_FORTE = '22222222-2222-4222-8222-222222222222'

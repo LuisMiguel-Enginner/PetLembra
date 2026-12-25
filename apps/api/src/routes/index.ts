@@ -11,10 +11,14 @@ import { eventosRoutes } from './eventos'
 import { contatosRoutes } from './contatos'
 import { filaRoutes } from './fila'
 import { modelosRoutes } from './modelos'
+import { importacaoRoutes } from './importacao'
+import { relatoriosRoutes } from './relatorios'
+import { assinaturasRoutes } from './assinaturas'
+import { plataformaRoutes } from './plataforma'
+import { lgpdRoutes } from './lgpd'
 
 /**
  * Agregador de rotas da API sob /api/v1.
- * Novas rotas (importação, relatórios, assinaturas) são montadas nas próximas ondas.
  */
 export const apiRoutes = new Hono<AppEnv>()
 
@@ -29,3 +33,8 @@ apiRoutes.route('/eventos', eventosRoutes)
 apiRoutes.route('/contatos', contatosRoutes)
 apiRoutes.route('/fila', filaRoutes)
 apiRoutes.route('/modelos-mensagem', modelosRoutes)
+apiRoutes.route('/importacao', importacaoRoutes)
+apiRoutes.route('/relatorios', relatoriosRoutes)
+apiRoutes.route('/assinaturas', assinaturasRoutes)
+apiRoutes.route('/plataforma', plataformaRoutes)
+apiRoutes.route('/lgpd', lgpdRoutes)

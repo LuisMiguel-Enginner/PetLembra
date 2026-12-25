@@ -43,8 +43,9 @@ export const RedefinirSenhaSchema = z.object({
 })
 export type RedefinirSenha = z.infer<typeof RedefinirSenhaSchema>
 
+/** Sessão autenticada. `loja` é nula para o administrador da plataforma. */
 export const SessaoRespostaSchema = z.object({
   usuario: UsuarioSchema,
-  loja: LojaSchema
+  loja: LojaSchema.nullable()
 })
 export type SessaoResposta = z.infer<typeof SessaoRespostaSchema>

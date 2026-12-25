@@ -14,7 +14,8 @@ export const LojaPlataformaSchema = z.object({
   id: IdSchema,
   nome: z.string().min(1, { message: 'Informe o nome da loja.' }),
   status: StatusLojaSchema,
-  assinatura: StatusAssinaturaPlataformaSchema,
+  /** Status da assinatura; nulo quando a loja ainda não tem assinatura. */
+  assinatura: StatusAssinaturaPlataformaSchema.nullable(),
   criadoEm: z.string().datetime({ offset: true, message: 'Data de criação inválida.' })
 })
 export type LojaPlataforma = z.infer<typeof LojaPlataformaSchema>
@@ -23,3 +24,8 @@ export const BloquearLojaSchema = z.object({
   motivo: z.string().optional()
 })
 export type BloquearLoja = z.infer<typeof BloquearLojaSchema>
+
+export const ListaLojasPlataformaSchema = z.object({
+  lojas: z.array(LojaPlataformaSchema)
+})
+export type ListaLojasPlataforma = z.infer<typeof ListaLojasPlataformaSchema>

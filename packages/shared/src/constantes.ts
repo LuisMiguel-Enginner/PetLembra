@@ -63,6 +63,22 @@ export const STATUS_LOJA = {
 } as const
 export type StatusLoja = (typeof STATUS_LOJA)[keyof typeof STATUS_LOJA]
 
+/** Planos de assinatura oferecidos (valores provisórios, ainda a confirmar). */
+export const PLANOS = {
+  ESSENCIAL: 'essencial',
+  PRO: 'pro'
+} as const
+export type Plano = (typeof PLANOS)[keyof typeof PLANOS]
+
+/** Valor mensal provisório de cada plano, em centavos (R$ 49 a R$ 99). */
+export const VALOR_PLANOS: Record<Plano, number> = {
+  [PLANOS.ESSENCIAL]: 4900,
+  [PLANOS.PRO]: 9900
+}
+
+/** Dias de teste grátis concedidos na primeira assinatura. */
+export const DIAS_TESTE_GRATIS = 14
+
 export const CANAIS_MENSAGEM = {
   WHATSAPP: 'whatsapp',
   SMS: 'sms',

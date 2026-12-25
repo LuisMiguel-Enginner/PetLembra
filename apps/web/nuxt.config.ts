@@ -39,7 +39,10 @@ export default defineNuxtConfig({
     // Em produção, sobrescreva com a variável NUXT_API_BASE.
     apiBase: 'http://localhost:8787/api/v1',
     public: {
-      apiBase: '/api/v1'
+      apiBase: '/api/v1',
+      // Número (com DDI/DDD, só dígitos) para o botão de WhatsApp da landing.
+      // Vazio esconde o botão; sobrescreva com NUXT_PUBLIC_WHATSAPP_CONTATO.
+      whatsappContato: ''
     }
   },
 

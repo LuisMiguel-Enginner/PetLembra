@@ -80,6 +80,42 @@ Cada item traz o contexto, a decisão tomada e o que ainda precisa de confirmaç
   fallback para acesso direto pela URL, ela procura o item na fila do dia; se não
   encontrar, mostra um aviso e leva de volta a Hoje.
 
+## Onda 4 — produto
+
+- **Sincronização com o Asaas só em produção (B13).** `POST /assinaturas/escolher`
+  sempre grava a assinatura localmente (status `teste` com 14 dias grátis na
+  primeira vez); a chamada real ao Asaas (`/v3/customers` e `/v3/subscriptions`)
+  só acontece quando `ENVIRONMENT=production` **e** `ASAAS_API_KEY` estão definidos.
+  Em desenvolvimento e teste a cobrança fica apenas local. O acesso é liberado na
+  escolha do plano; o bloqueio por vencimento depende do webhook (ver abaixo).
+- **Webhook do Asaas (B13).** Autenticado pelo cabeçalho `asaas-access-token`
+  (`ASAAS_WEBHOOK_TOKEN`) e idempotente pelo `id` do evento (tabela `webhooks_asaas`).
+  `PAYMENT_RECEIVED` → assinatura `ativa` e loja `ativa`; `PAYMENT_OVERDUE` →
+  assinatura `inadimplente` e loja `bloqueada`; `SUBSCRIPTION_DELETED` → assinatura
+  `cancelada` e loja `bloqueada`. Evento sem `payment.subscription` é registrado,
+  mas não altera nada.
+- **Acesso de loja bloqueada.** `exigirSessao` responde `403 LOJA_INATIVA` quando a
+  loja está bloqueada ou cancelada — inclusive em `GET /auth/sessao`. Assim, uma
+  loja bloqueada não consegue reconstruir a sessão no front e é levada para
+  `/entrar`. O "aviso de bloqueio" do F14 é defensivo (renderiza quando a
+  assinatura aparece como `inadimplente` ou `cancelada`); a liberação/reativação
+  é feita pelo painel da plataforma.
+- **Painel do admin da plataforma (F14).** Vive em `/admin` com o layout próprio
+  `layouts/admin.vue`. O middleware `autenticacao.global.ts` manda o
+  `admin_plataforma` para `/admin` e impede que a loja acesse `/admin` (e vice-versa).
+  O item "Assinatura" do menu continua apontando para `/assinatura` (lado da loja).
+- **Landing de venda (F15) em `/bem-vindo`.** Rota pública (`ROTAS_PUBLICAS`), sem
+  layout de app. O topo é a demonstração interativa (produto + data da compra →
+  quando chamar + mensagem pronta, usando o `Plaqueta`); depois vêm "Como funciona"
+  e o preço, marcado como provisório (R$ 49 a R$ 99, valores de `VALOR_PLANOS`).
+  Sem depoimentos nem números inventados.
+- **Contato de vendas da landing.** O botão "Falar no WhatsApp" só aparece quando
+  `NUXT_PUBLIC_WHATSAPP_CONTATO` (só dígitos, com DDI/DDD) está configurado; sem
+  número, a chamada principal fica com "Criar loja". Nada de número fictício no
+  código.
+- **Valores dos planos.** `VALOR_PLANOS` (essencial R$ 49, pro R$ 99) segue
+  provisório, como no documento mestre; confirmar antes da publicação.
+
 ## A confirmar nas próximas ondas
 
 - **Onda 4 (B13):** conferir a documentação oficial atual do Asaas (campos de webhook,

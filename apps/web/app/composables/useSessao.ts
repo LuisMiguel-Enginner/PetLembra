@@ -1,12 +1,13 @@
 import { computed } from 'vue'
 import { useRequestFetch, useRuntimeConfig, useState } from '#imports'
-import type {
-  AceitarConvite,
-  CadastroLoja,
-  Login,
-  Loja,
-  SessaoResposta,
-  Usuario
+import {
+  PERFIS,
+  type AceitarConvite,
+  type CadastroLoja,
+  type Login,
+  type Loja,
+  type SessaoResposta,
+  type Usuario
 } from '@petlembra/shared'
 import { criarClienteApi } from '~/lib/api/client'
 
@@ -30,6 +31,7 @@ export function useSessao() {
   const carregada = useState<boolean>('sessao-carregada', () => false)
 
   const estaLogado = computed(() => usuario.value !== null && loja.value !== null)
+  const ehAdmin = computed(() => usuario.value?.perfil === PERFIS.ADMIN_PLATAFORMA)
 
   function aplicar(sessao: SessaoResposta) {
     usuario.value = sessao.usuario
@@ -83,6 +85,7 @@ export function useSessao() {
     usuario,
     loja,
     estaLogado,
+    ehAdmin,
     carregada,
     carregar,
     entrar,

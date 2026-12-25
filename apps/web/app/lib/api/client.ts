@@ -2,28 +2,42 @@ import {
   CorpoErroSchema,
   type AceitarConvite,
   type Animal,
+  type Assinatura,
   type AtualizarAnimal,
   type AtualizarLoja,
   type AtualizarProduto,
   type AtualizarTutor,
+  type BloquearLoja,
   type CadastroLoja,
+  type ConfirmarImportacao,
   type Contato,
+  type Convite,
+  type ConviteCriado,
   type CorrigirEvento,
   type CriarAnimal,
+  type CriarConvite,
   type CriarEvento,
   type CriarModeloMensagem,
   type CriarProduto,
   type CriarTutor,
+  type EscolherPlano,
   type EstornarEvento,
   type Evento,
+  type ExcluirDadosPessoais,
+  type ExportacaoLgpd,
+  type ExportarLgpd,
   type FichaAnimal,
   type GerarLinkWhatsapp,
   type Id,
+  type ImportarCsv,
+  type ListaLojasPlataforma,
   type Login,
   type Loja,
   type Mensagem,
   type ModeloMensagem,
+  type PararContatoLgpd,
   type Periodo,
+  type PreviaImportacao,
   type Produto,
   type RecuperarSenha,
   type RecuperarSenhaResposta,
@@ -34,9 +48,11 @@ import {
   type RespostaLinkWhatsapp,
   type RespostaLogo,
   type RespostaPaginada,
+  type ResultadoImportacao,
   type SaudeResposta,
   type SessaoResposta,
-  type Tutor
+  type Tutor,
+  type Usuario
 } from '@petlembra/shared'
 
 /** Erro de API já traduzido para uma mensagem amigável em português. */
@@ -255,10 +271,50 @@ export function criarClienteApi(apiBase: string, fetcher: typeof $fetch = $fetch
     criarModelo: (dados: CriarModeloMensagem) =>
       pedir<ModeloMensagem>('/modelos-mensagem', { metodo: 'POST', corpo: dados }),
 
-    // Relatórios (chega na Onda 4, B12).
+    // Equipe e convites (Onda 4, F13). Restrito ao dono.
+    listarEquipe: () => pedir<Usuario[]>('/usuarios'),
+    listarConvites: () => pedir<Convite[]>('/usuarios/convites'),
+    criarConvite: (dados: CriarConvite) =>
+      pedir<ConviteCriado>('/usuarios/convites', { metodo: 'POST', corpo: dados }),
+
+    // Relatórios (Onda 4, B12).
     obterResumoRelatorio: (periodo: Periodo) =>
       pedir<RelatorioResumo>('/relatorios/resumo', {
         query: { de: periodo.de, ate: periodo.ate }
-      })
+      }),
+
+    // Importação de CSV (Onda 4, B11). O POST exige `Idempotency-Key`.
+    previaImportacao: (dados: ImportarCsv, chave: string) =>
+      pedir<PreviaImportacao>('/importacao/previa', {
+        metodo: 'POST',
+        corpo: dados,
+        cabecalhos: { 'Idempotency-Key': chave }
+      }),
+    confirmarImportacao: (dados: ConfirmarImportacao, chave: string) =>
+      pedir<ResultadoImportacao>('/importacao/confirmar', {
+        metodo: 'POST',
+        corpo: dados,
+        cabecalhos: { 'Idempotency-Key': chave }
+      }),
+
+    // Assinatura da loja (Onda 4, B13).
+    buscarAssinatura: () => pedir<Assinatura>('/assinaturas/atual'),
+    escolherPlano: (dados: EscolherPlano) =>
+      pedir<Assinatura>('/assinaturas/escolher', { metodo: 'POST', corpo: dados }),
+
+    // Painel do admin da plataforma (Onda 4, B13 + F14).
+    listarLojasPlataforma: () => pedir<ListaLojasPlataforma>('/plataforma/lojas'),
+    bloquearLoja: (id: Id, dados: BloquearLoja = {}) =>
+      pedir<Mensagem>(`/plataforma/lojas/${id}/bloquear`, { metodo: 'POST', corpo: dados }),
+    desbloquearLoja: (id: Id) =>
+      pedir<Mensagem>(`/plataforma/lojas/${id}/desbloquear`, { metodo: 'POST' }),
+
+    // LGPD (Onda 4, B14). Restrito ao dono.
+    exportarDadosLgpd: (dados: ExportarLgpd) =>
+      pedir<ExportacaoLgpd>('/lgpd/exportar', { metodo: 'POST', corpo: dados }),
+    pararContatoLgpd: (dados: PararContatoLgpd) =>
+      pedir<Mensagem>('/lgpd/parar', { metodo: 'POST', corpo: dados }),
+    excluirDadosLgpd: (dados: ExcluirDadosPessoais) =>
+      pedir<Mensagem>('/lgpd/excluir', { metodo: 'POST', corpo: dados })
   }
 }

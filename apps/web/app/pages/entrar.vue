@@ -90,6 +90,9 @@ async function enviar() {
           Criar loja
         </NuxtLink>
       </p>
+      <NuxtLink to="/bem-vindo" class="text-verde underline-offset-2 hover:underline">
+        Conheça o PetLembra
+      </NuxtLink>
     </div>
   </div>
 </template>

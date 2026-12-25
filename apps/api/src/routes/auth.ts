@@ -55,7 +55,11 @@ async function carregarSessao(db: D1Database, usuarioId: string): Promise<Sessao
     .prepare(`SELECT ${COLUNAS_LOJA} FROM lojas WHERE id = ?`)
     .bind(usuario.lojaId)
     .first<LinhaLoja>()
-  if (!linhaLoja) throw naoAutenticado('Loja do usuário não encontrada.')
+  // O admin da plataforma não pertence a nenhuma loja.
+  if (!linhaLoja) {
+    if (usuario.perfil === PERFIS.ADMIN_PLATAFORMA) return { usuario, loja: null }
+    throw naoAutenticado('Loja do usuário não encontrada.')
+  }
 
   return { usuario, loja: mapearLoja(linhaLoja) }
 }
@@ -128,13 +132,6 @@ authRoutes.post('/login', async (c) => {
 
   if (!linha || !confere || linha.ativo !== 1) {
     throw new AppError('CREDENCIAIS_INVALIDAS', 'E-mail ou senha incorretos.', 401)
-  }
-  if (linha.perfil === PERFIS.ADMIN_PLATAFORMA) {
-    throw new AppError(
-      'ACESSO_ADMIN_INDISPONIVEL',
-      'O acesso de administração estará disponível em breve.',
-      403
-    )
   }
 
   await db

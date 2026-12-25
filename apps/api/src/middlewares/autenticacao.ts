@@ -1,5 +1,5 @@
 import { createMiddleware } from 'hono/factory'
-import type { Perfil } from '@petlembra/shared'
+import { PERFIS, type Perfil } from '@petlembra/shared'
 import type { AppEnv } from '../tipos'
 import { AppError, naoAutenticado, semPermissao } from '../lib/errors'
 import { lerCookieSessao, lerTokenSessao } from '../lib/sessao'
@@ -65,3 +65,38 @@ export function exigirPerfil(...perfis: Perfil[]) {
     await next()
   })
 }
+
+/**
+ * Exige uma sessão de administrador da plataforma. Diferente de `exigirSessao`,
+ * não carrega loja (o admin não pertence a nenhuma loja): valida o JWT e o
+ * usuário, confirma o perfil e injeta apenas `usuario` no contexto.
+ */
+export const exigirAdminPlataforma = createMiddleware<AppEnv>(async (c, next) => {
+  const segredo = c.env.JWT_SECRET
+  if (!segredo) {
+    throw new AppError('CONFIG_AUSENTE', 'Servidor sem segredo de sessão configurado.', 500)
+  }
+
+  const token = lerCookieSessao(c)
+  if (!token) throw naoAutenticado()
+
+  const dados = await lerTokenSessao(token, segredo)
+  if (!dados || dados.perfil !== PERFIS.ADMIN_PLATAFORMA) throw naoAutenticado()
+
+  const linhaUsuario = await c.env.DB.prepare(
+    `SELECT ${COLUNAS_USUARIO} FROM usuarios WHERE id = ?`
+  )
+    .bind(dados.sub)
+    .first<LinhaUsuario>()
+
+  if (
+    !linhaUsuario ||
+    linhaUsuario.ativo !== 1 ||
+    linhaUsuario.perfil !== PERFIS.ADMIN_PLATAFORMA
+  ) {
+    throw naoAutenticado('Sessão inválida ou expirada.')
+  }
+
+  c.set('usuario', mapearUsuario(linhaUsuario))
+  await next()
+})

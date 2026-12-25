@@ -1,5 +1,6 @@
 import type {
   Animal,
+  Assinatura,
   CanalMensagem,
   Ciclo,
   Contato,
@@ -9,10 +10,12 @@ import type {
   ModeloMensagem,
   NaturezaEvento,
   Perfil,
+  Plano,
   Porte,
   Produto,
   ResultadoContato,
   SexoAnimal,
+  StatusAssinatura,
   StatusCiclo,
   StatusLoja,
   TipoEvento,
@@ -321,4 +324,31 @@ export function mapearModelo(linha: LinhaModelo): ModeloMensagem {
     corpo: linha.corpo,
     padrao: linha.padrao === 1
   }
+}
+
+// Assinaturas ----------------------------------------------------------------
+
+export interface LinhaAssinatura {
+  id: string
+  loja_id: string
+  status: string
+  plano: string
+  valor_centavos: number
+  trial_ate: string | null
+  proximo_vencimento: string | null
+}
+
+export const COLUNAS_ASSINATURA =
+  'id, loja_id, status, plano, valor_centavos, trial_ate, proximo_vencimento'
+
+export function mapearAssinatura(linha: LinhaAssinatura): Assinatura {
+  const assinatura: Assinatura = {
+    id: linha.id,
+    status: linha.status as StatusAssinatura,
+    plano: linha.plano as Plano,
+    valorCentavos: linha.valor_centavos
+  }
+  if (linha.trial_ate) assinatura.trialAte = linha.trial_ate
+  if (linha.proximo_vencimento) assinatura.proximoVencimento = linha.proximo_vencimento
+  return assinatura
 }

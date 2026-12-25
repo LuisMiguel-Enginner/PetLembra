@@ -12,6 +12,13 @@ export const PeriodoSchema = z
   })
 export type Periodo = z.infer<typeof PeriodoSchema>
 
+/** Filtro do relatório: período opcional (padrão dos últimos 30 dias). */
+export const ConsultarRelatorioSchema = z.object({
+  de: DataSchema.optional(),
+  ate: DataSchema.optional()
+})
+export type ConsultarRelatorio = z.infer<typeof ConsultarRelatorioSchema>
+
 export const RelatorioResumoSchema = z.object({
   avisados: z.number().int().nonnegative({ message: 'O total de avisados não pode ser negativo.' }),
   voltaram: z.number().int().nonnegative({ message: 'O total de retornos não pode ser negativo.' }),

@@ -64,7 +64,7 @@ interface EventoParaCiclo {
  * abertos anteriores (uma nova compra/aplicação substitui a anterior) e, quando
  * as regras permitem, cria um novo ciclo.
  */
-async function aplicarCicloDoEvento(c: Context<AppEnv>, evento: EventoParaCiclo): Promise<void> {
+export async function aplicarCicloDoEvento(c: Context<AppEnv>, evento: EventoParaCiclo): Promise<void> {
   const lojaId = c.get('loja').id
   const antecedencia = c.get('loja').antecedenciaDias
 
@@ -119,7 +119,7 @@ async function aplicarCicloDoEvento(c: Context<AppEnv>, evento: EventoParaCiclo)
 }
 
 /** Marca os contatos recentes do mesmo animal+produto como "voltou a comprar". */
-async function marcarVoltouAComprar(
+export async function marcarVoltouAComprar(
   c: Context<AppEnv>,
   animalId: string,
   produtoId: string,
@@ -156,7 +156,7 @@ interface InserirEvento {
   criadoPor: string
 }
 
-async function inserirEvento(db: D1Database, dados: InserirEvento): Promise<void> {
+export async function inserirEvento(db: D1Database, dados: InserirEvento): Promise<void> {
   await db
     .prepare(
       `INSERT INTO eventos

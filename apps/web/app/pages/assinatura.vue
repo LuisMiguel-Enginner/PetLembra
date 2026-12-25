@@ -1,7 +1,82 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import Aviso from '~/components/ui/Aviso.vue'
+import Botao from '~/components/ui/Botao.vue'
+import Selo from '~/components/ui/Selo.vue'
+import { useApi } from '~/composables/useApi'
+import { useSessao } from '~/composables/useSessao'
+import { ErroApi } from '~/lib/api/client'
+import { formatarDataCompleta } from '~/utils/datas'
+import {
+  PERFIS,
+  PLANOS,
+  STATUS_ASSINATURA,
+  VALOR_PLANOS,
+  type Plano,
+  type StatusAssinatura
+} from '@petlembra/shared'
 
 definePageMeta({ layout: 'padrao' })
+
+const api = useApi()
+const { usuario } = useSessao()
+const ehDono = computed(() => usuario.value?.perfil === PERFIS.DONO)
+
+// A loja pode não ter assinatura ainda; a API responde 404 e tratamos como nulo.
+const { data: assinatura, pending, error, refresh } = await useAsyncData(
+  'assinatura-atual',
+  async () => {
+    try {
+      return await api.buscarAssinatura()
+    } catch (erro) {
+      if (erro instanceof ErroApi && erro.codigo === 'NAO_ENCONTRADO') return null
+      throw erro
+    }
+  }
+)
+
+const escolhendo = ref<Plano | null>(null)
+const erroEscolha = ref('')
+
+async function escolher(plano: Plano) {
+  erroEscolha.value = ''
+  escolhendo.value = plano
+  try {
+    await api.escolherPlano({ plano })
+    await refresh()
+  } catch (erro) {
+    erroEscolha.value =
+      erro instanceof ErroApi ? erro.message : 'Não foi possível escolher o plano.'
+  } finally {
+    escolhendo.value = null
+  }
+}
+
+const planos = [
+  { valor: PLANOS.ESSENCIAL, nome: 'Essencial' },
+  { valor: PLANOS.PRO, nome: 'Pro' }
+] as const
+
+const rotulosStatus: Record<StatusAssinatura, { selo: string; estado: 'em_dia' | 'chamar_hoje' | 'atrasado' }> = {
+  [STATUS_ASSINATURA.TESTE]: { selo: 'Teste grátis', estado: 'chamar_hoje' },
+  [STATUS_ASSINATURA.ATIVA]: { selo: 'Ativa', estado: 'em_dia' },
+  [STATUS_ASSINATURA.INADIMPLENTE]: { selo: 'Em atraso', estado: 'atrasado' },
+  [STATUS_ASSINATURA.CANCELADA]: { selo: 'Cancelada', estado: 'atrasado' }
+}
+
+const status = computed(() => assinatura.value?.status)
+const infoStatus = computed(() =>
+  status.value ? rotulosStatus[status.value] : { selo: 'Sem assinatura', estado: 'chamar_hoje' as const }
+)
+const emAtraso = computed(
+  () =>
+    status.value === STATUS_ASSINATURA.INADIMPLENTE ||
+    status.value === STATUS_ASSINATURA.CANCELADA
+)
+
+function formatarValor(centavos: number): string {
+  return (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+}
 </script>
 
 <template>
@@ -11,8 +86,105 @@ definePageMeta({ layout: 'padrao' })
       <p class="mt-1 font-texto text-sm text-tinta/70">O plano da sua loja no PetLembra.</p>
     </header>
 
-    <Aviso tipo="info" titulo="Tela em construção">
-      O plano, o status e a cobrança da assinatura chegam em uma próxima onda.
+    <Aviso v-if="error" tipo="erro" titulo="Não foi possível carregar a assinatura">
+      {{ error.message }}
     </Aviso>
+
+    <p v-else-if="pending" class="font-texto text-sm text-tinta/60">Carregando a assinatura…</p>
+
+    <template v-else>
+      <Aviso v-if="emAtraso" tipo="atencao" titulo="Pagamento pendente">
+        Regularize o pagamento para manter o acesso ao PetLembra.
+      </Aviso>
+
+      <!-- Situação atual -->
+      <section v-if="assinatura" class="rounded-plaqueta bg-white p-4 shadow-plq">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="font-titulo text-lg font-semibold">Situação atual</h2>
+          <Selo :estado="infoStatus.estado" :texto="infoStatus.selo" />
+        </div>
+
+        <dl class="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+          <div>
+            <dt class="font-texto text-xs uppercase tracking-wide text-tinta/60">Plano</dt>
+            <dd class="font-titulo text-base font-semibold capitalize">{{ assinatura.plano }}</dd>
+          </div>
+          <div>
+            <dt class="font-texto text-xs uppercase tracking-wide text-tinta/60">Valor mensal</dt>
+            <dd class="font-titulo text-base font-semibold">
+              {{ formatarValor(assinatura.valorCentavos) }}
+            </dd>
+          </div>
+          <div v-if="assinatura.trialAte">
+            <dt class="font-texto text-xs uppercase tracking-wide text-tinta/60">Teste grátis até</dt>
+            <dd class="font-titulo text-base font-semibold">
+              {{ formatarDataCompleta(assinatura.trialAte) }}
+            </dd>
+          </div>
+          <div v-if="assinatura.proximoVencimento">
+            <dt class="font-texto text-xs uppercase tracking-wide text-tinta/60">
+              Próximo vencimento
+            </dt>
+            <dd class="font-titulo text-base font-semibold">
+              {{ formatarDataCompleta(assinatura.proximoVencimento) }}
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <Aviso v-else tipo="info" titulo="Sua loja ainda não tem um plano">
+        Escolha um plano abaixo para ativar os lembretes. Os primeiros dias são por nossa conta.
+      </Aviso>
+
+      <!-- Escolha de plano -->
+      <section class="rounded-plaqueta bg-white p-4 shadow-plq">
+        <h2 class="font-titulo text-lg font-semibold">
+          {{ assinatura ? 'Trocar de plano' : 'Escolher plano' }}
+        </h2>
+
+        <Aviso v-if="!ehDono" tipo="info" class="mt-3">
+          Apenas o dono da loja pode alterar o plano.
+        </Aviso>
+        <Aviso v-else-if="erroEscolha" tipo="erro" class="mt-3">{{ erroEscolha }}</Aviso>
+
+        <div class="mt-3 grid gap-4 sm:grid-cols-2">
+          <div
+            v-for="plano in planos"
+            :key="plano.valor"
+            class="flex flex-col gap-2 rounded-plaqueta border border-tinta/10 p-4"
+          >
+            <p class="font-titulo text-base font-semibold">{{ plano.nome }}</p>
+            <p class="font-titulo text-2xl font-bold text-verde">
+              {{ formatarValor(VALOR_PLANOS[plano.valor]) }}
+              <span class="font-texto text-sm font-normal text-tinta/60">/mês</span>
+            </p>
+            <div class="mt-auto pt-2">
+              <Botao
+                v-if="assinatura?.plano === plano.valor"
+                variante="fantasma"
+                :desabilitado="true"
+                largura-total
+              >
+                Plano atual
+              </Botao>
+              <Botao
+                v-else
+                variante="secundario"
+                largura-total
+                :desabilitado="!ehDono"
+                :carregando="escolhendo === plano.valor"
+                @click="escolher(plano.valor)"
+              >
+                Escolher {{ plano.nome }}
+              </Botao>
+            </div>
+          </div>
+        </div>
+
+        <p class="mt-3 font-texto text-xs text-tinta/50">
+          Valores provisórios. A cobrança é feita mensalmente.
+        </p>
+      </section>
+    </template>
   </div>
 </template>
