@@ -74,6 +74,7 @@ export async function aplicarCicloDoEvento(c: Context<AppEnv>, evento: EventoPar
   const { results: usos } = await c.env.DB.prepare(
     `SELECT data FROM eventos
       WHERE loja_id = ? AND animal_id = ? AND produto_id = ? AND natureza <> ?
+        AND id NOT IN (SELECT evento_origem_id FROM eventos WHERE evento_origem_id IS NOT NULL)
       ORDER BY data, criado_em`
   )
     .bind(lojaId, evento.animalId, evento.produtoId, NATUREZAS_EVENTO.ESTORNO)

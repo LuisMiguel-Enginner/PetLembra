@@ -47,11 +47,10 @@ describe('Plaqueta', () => {
     expect(wrapper.text()).toContain('Atrasado')
   })
 
-  it('renderiza o SVG da medalha pendurada na coleira', () => {
+  it('renderiza a medalha com aro e anel de ciclo', () => {
     const wrapper = mount(Plaqueta, { props: { nome: 'Thor' } })
     expect(wrapper.find('svg').exists()).toBe(true)
-    // O rosto do bicho fica gravado dentro da medalha.
-    expect(wrapper.find('[data-rosto]').exists()).toBe(true)
+    expect(wrapper.findAll('svg circle').length).toBeGreaterThan(1)
   })
 
   it('mostra a data de contato de forma legível quando informada', () => {
@@ -61,24 +60,27 @@ describe('Plaqueta', () => {
     expect(wrapper.text()).toContain('12/03/2026')
   })
 
-  it('escolhe o rosto pela espécie recebida', () => {
-    const wrapper = mount(Plaqueta, { props: { nome: 'Thor', especie: 'Cão' } })
-    expect(wrapper.find('[data-rosto]').attributes('data-rosto')).toBe('cachorro')
+  it('expõe nome, produto e estado no rótulo acessível', () => {
+    const wrapper = mount(Plaqueta, {
+      props: { nome: 'Thor', produto: 'Ração Premium', estado: 'chamar_hoje' }
+    })
+    expect(wrapper.find('svg').attributes('aria-label')).toBe(
+      'Thor, Ração Premium — Chamar hoje'
+    )
   })
 
   it('anima uma vez ao registrar a compra, respeitando movimento reduzido', async () => {
     const wrapper = mount(Plaqueta, { props: { nome: 'Thor', animar: false } })
-    const svg = wrapper.find('svg')
-    expect(svg.classes()).not.toContain('animate-balancar')
+    expect(wrapper.classes()).not.toContain('animate-balancar')
 
     await wrapper.setProps({ animar: true })
     await nextTick()
 
     if (movimentoReduzido()) {
       expect(wrapper.find('svg').exists()).toBe(true)
-      expect(svg.classes()).not.toContain('animate-balancar')
+      expect(wrapper.classes()).not.toContain('animate-balancar')
     } else {
-      expect(svg.classes()).toContain('animate-balancar')
+      expect(wrapper.classes()).toContain('animate-balancar')
     }
   })
 

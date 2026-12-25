@@ -5,6 +5,8 @@ import {
   ListarContatosSchema,
   RegistrarContatoSchema,
   RESULTADOS_CONTATO,
+  NATUREZAS_EVENTO,
+  TIPOS_EVENTO,
   montarLinkWhatsapp,
   type Contato,
   type RespostaLinkWhatsapp
@@ -15,6 +17,8 @@ import { agoraIso, corpoJson, validar } from '../lib/validar'
 import { hojeSaoPaulo, somarDias } from '../lib/datas'
 import { COLUNAS_CICLO, COLUNAS_CONTATO, mapearContato, type LinhaCiclo, type LinhaContato } from '../lib/banco'
 import { exigirSessao } from '../middlewares/autenticacao'
+
+import { aplicarCicloDoEvento, inserirEvento, marcarVoltouAComprar } from './eventos'
 
 export const contatosRoutes = new Hono<AppEnv>()
 
@@ -126,6 +130,31 @@ contatosRoutes.post('/', async (c) => {
     if ((semResposta?.total ?? 0) >= LIMITE_TENTATIVAS) await encerrarCiclo(c.env.DB, ciclo.id)
   }
 
+  // "Comprou" é uma compra de hoje: encerra o ciclo atual e agenda o próximo aviso.
+  if (dados.resultado === RESULTADOS_CONTATO.COMPROU) {
+    const origem = await c.env.DB.prepare(
+      `SELECT e.tipo FROM ciclos c JOIN eventos e ON e.id = c.evento_origem_id
+        WHERE c.id = ? AND c.loja_id = ?`
+    )
+      .bind(ciclo.id, lojaId)
+      .first<{ tipo: string }>()
+    const evento = {
+      id, // mesmo id do contato: é o que permite desfazer
+      animalId: ciclo.animal_id,
+      produtoId: ciclo.produto_id,
+      data: hoje
+    }
+    await inserirEvento(c.env.DB, {
+      ...evento,
+      lojaId,
+      tipo: origem?.tipo ?? TIPOS_EVENTO.COMPRA,
+      natureza: NATUREZAS_EVENTO.NORMAL,
+      criadoPor: c.get('usuario').id
+    })
+    await aplicarCicloDoEvento(c, evento)
+    await marcarVoltouAComprar(c, evento.animalId, evento.produtoId, hoje)
+  }
+
   const contato: Contato = {
     id,
     cicloId: ciclo.id,
@@ -135,7 +164,71 @@ contatosRoutes.post('/', async (c) => {
     dataContato: hoje,
     resultado: dados.resultado,
     tentativa,
-    voltouAComprar: false
+    voltouAComprar: dados.resultado === RESULTADOS_CONTATO.COMPROU
   }
   return c.json<Contato>(contato, 201)
+})
+
+/** POST /contatos/:id/desfazer — desfaz um "comprou" marcado por engano. */
+contatosRoutes.post('/:id/desfazer', async (c) => {
+  const id = c.req.param('id')
+  const lojaId = c.get('loja').id
+  const db = c.env.DB
+
+  const contato = await db
+    .prepare(
+      `SELECT ciclo_id, animal_id, produto_id, data_contato FROM contatos
+        WHERE id = ? AND loja_id = ? AND resultado = ?`
+    )
+    .bind(id, lojaId, RESULTADOS_CONTATO.COMPROU)
+    .first<{ ciclo_id: string; animal_id: string; produto_id: string; data_contato: string }>()
+  if (!contato) throw naoEncontrado('Não há compra para desfazer.')
+
+  // Se outra compra veio depois, o ciclo aberto é dela: desfazer deixaria dois.
+  const posterior = await db
+    .prepare(
+      `SELECT id FROM ciclos WHERE loja_id = ? AND animal_id = ? AND produto_id = ?
+          AND status = 'aberto' AND evento_origem_id <> ?`
+    )
+    .bind(lojaId, contato.animal_id, contato.produto_id, id)
+    .first()
+  if (posterior) {
+    throw new AppError('CICLO_ENCERRADO', 'Já existe uma compra mais nova deste produto.', 409)
+  }
+
+  // Eventos não são apagados: a compra ganha um estorno.
+  await db
+    .prepare(
+      `INSERT INTO eventos (id, loja_id, animal_id, produto_id, tipo, data, natureza,
+                            evento_origem_id, criado_por, criado_em)
+       SELECT ?, loja_id, animal_id, produto_id, tipo, data, ?, id, ?, ?
+         FROM eventos WHERE id = ? AND loja_id = ?`
+    )
+    .bind(crypto.randomUUID(), NATUREZAS_EVENTO.ESTORNO, c.get('usuario').id, agoraIso(), id, lojaId)
+    .run()
+
+  await db.batch([
+    db
+      .prepare(`UPDATE ciclos SET status = 'encerrado', encerrado_em = ? WHERE loja_id = ? AND evento_origem_id = ?`)
+      .bind(agoraIso(), lojaId, id),
+    db
+      .prepare(`UPDATE ciclos SET status = 'aberto', encerrado_em = NULL WHERE id = ? AND loja_id = ?`)
+      .bind(contato.ciclo_id, lojaId),
+    db.prepare('DELETE FROM contatos WHERE id = ? AND loja_id = ?').bind(id, lojaId),
+    // Contatos anteriores só contaram como retorno por causa desta compra.
+    db
+      .prepare(
+        `UPDATE contatos SET voltou_a_comprar = 0
+          WHERE loja_id = ? AND animal_id = ? AND produto_id = ? AND voltou_a_comprar = 1
+            AND NOT EXISTS (
+              SELECT 1 FROM eventos e
+               WHERE e.loja_id = contatos.loja_id AND e.animal_id = contatos.animal_id
+                 AND e.produto_id = contatos.produto_id AND e.natureza <> ?
+                 AND e.data >= contatos.data_contato
+                 AND e.id NOT IN (SELECT evento_origem_id FROM eventos WHERE evento_origem_id IS NOT NULL))`
+      )
+      .bind(lojaId, contato.animal_id, contato.produto_id, NATUREZAS_EVENTO.ESTORNO)
+  ])
+
+  return c.body(null, 204)
 })

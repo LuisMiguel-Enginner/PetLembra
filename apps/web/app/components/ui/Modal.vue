@@ -60,12 +60,8 @@ function aoClicarFundo() {
   emit('fechar')
 }
 
-function temDom(): boolean {
-  return typeof document !== 'undefined'
-}
-
 function ativar() {
-  if (!temDom()) return
+  if (typeof document === 'undefined') return
   elementoAnterior = (document.activeElement as HTMLElement | null) ?? null
   document.addEventListener('keydown', aoTeclar)
   nextTick(() => {
@@ -92,8 +88,9 @@ watch(
 )
 
 onBeforeUnmount(() => {
-  if (!temDom()) return
-  document.removeEventListener('keydown', aoTeclar)
+  if (typeof document !== 'undefined') {
+    document.removeEventListener('keydown', aoTeclar)
+  }
 })
 </script>
 

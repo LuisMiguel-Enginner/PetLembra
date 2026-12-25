@@ -9,6 +9,7 @@ import {
   compararDatas,
   estadoPlaqueta,
   formatarDataCompleta,
+  formatarDiaMes,
   hojeSaoPaulo,
   somarDias
 } from '~/utils/datas'
@@ -126,6 +127,7 @@ function irParaCadastro() {
             :estado="estado"
             :progresso="progresso"
             :produto="produto.nome"
+
             tamanho="lg"
           />
           <p class="font-texto text-sm text-nevoa/80">

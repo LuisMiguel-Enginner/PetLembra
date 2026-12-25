@@ -3,6 +3,7 @@ import { computed, onUnmounted, reactive, ref } from 'vue'
 import Aviso from '~/components/ui/Aviso.vue'
 import Botao from '~/components/ui/Botao.vue'
 import Campo from '~/components/ui/Campo.vue'
+import ImportarClientes from '~/components/ImportarClientes.vue'
 import { useSessao } from '~/composables/useSessao'
 import { camposDoErro, criarClienteApi, ErroApi } from '~/lib/api/client'
 
@@ -247,19 +248,6 @@ function concluir() {
     </section>
 
     <!-- Passo 3: importação -->
-    <section v-else class="flex flex-col gap-4 rounded-plaqueta bg-white p-5 shadow-plq">
-      <Aviso tipo="info" titulo="Importação chega em breve">
-        Aqui você vai poder subir uma planilha CSV com o histórico de compras dos seus clientes. A
-        importação com prévia e erro por linha será liberada em uma próxima atualização.
-      </Aviso>
-      <p class="font-texto text-sm text-tinta/60">
-        Você pode concluir agora e voltar depois. Sem a importação, basta cadastrar os primeiros
-        clientes e produtos pelo próprio painel.
-      </p>
-      <div class="flex justify-between gap-2">
-        <Botao variante="fantasma" @click="voltar">Voltar</Botao>
-        <Botao @click="concluir">Concluir e ir para o painel</Botao>
-      </div>
-    </section>
+    <ImportarClientes v-else :cliente="cliente" @voltar="voltar" @concluir="concluir" />
   </div>
 </template>

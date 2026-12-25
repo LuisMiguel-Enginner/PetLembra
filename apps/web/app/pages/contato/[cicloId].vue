@@ -73,6 +73,7 @@ const rotuloResultado: Record<string, string> = {
 const corBase = computed(() => loja.value?.corBase ?? '#14322b')
 const corAcao = computed(() => loja.value?.corAcao ?? '#cfa760')
 
+const ultimaCompra = useState<{ id: string; animal: string } | null>('ultima-compra', () => null)
 const salvando = ref(false)
 const erro = ref('')
 const mostrarAdiamento = ref(false)
@@ -100,12 +101,15 @@ async function registrar(resultado: ResultadoContato, adiadoDias?: DiasAdiamento
   salvando.value = true
   erro.value = ''
   try {
-    await api.registrarContato({
+    const contato = await api.registrarContato({
       cicloId,
       resultado,
       mensagem: mensagem.value.trim() || undefined,
       adiadoDias
     })
+    if (resultado === RESULTADOS_CONTATO.COMPROU) {
+      ultimaCompra.value = { id: contato.id, animal: item.value.animal.nome }
+    }
     limpar()
     await irParaHoje()
   } catch (e) {
@@ -193,6 +197,9 @@ async function registrar(resultado: ResultadoContato, adiadoDias?: DiasAdiamento
 
           <div class="flex flex-col gap-2">
             <h3 class="font-titulo text-base font-semibold">O que aconteceu?</h3>
+            <p class="font-texto text-sm text-tinta/70">
+              “Comprou” registra a compra de hoje e agenda o próximo aviso.
+            </p>
             <div class="grid gap-2 sm:grid-cols-2">
               <Botao
                 variante="fantasma"
@@ -247,7 +254,6 @@ async function registrar(resultado: ResultadoContato, adiadoDias?: DiasAdiamento
         <aside class="flex flex-col gap-4">
           <Plaqueta
             :nome="item.animal.nome"
-            :especie="item.animal.especie"
             :estado="item.estadoPlaqueta"
             :progresso="item.ciclo.progresso"
             :produto="item.produto.nome"

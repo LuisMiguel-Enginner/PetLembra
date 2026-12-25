@@ -22,7 +22,7 @@ const { definir } = useContatoPendente()
 const hoje = hojeSaoPaulo()
 const dataSelecionada = ref(hoje)
 
-const { data, pending, error } = await useAsyncData(
+const { data, pending, error, refresh } = await useAsyncData(
   'fila',
   () => api.buscarFila(dataSelecionada.value),
   { watch: [dataSelecionada] }
@@ -34,6 +34,21 @@ const corAcao = computed(() => loja.value?.corAcao ?? '#cfa760')
 const total = computed(() => data.value?.total ?? 0)
 const dias = computed(() => data.value?.regua.dias ?? [])
 const itens = computed(() => data.value?.itens ?? [])
+
+const ultimaCompra = useState<{ id: string; animal: string } | null>('ultima-compra', () => null)
+const erroDesfazer = ref('')
+
+async function desfazerCompra() {
+  if (!ultimaCompra.value) return
+  erroDesfazer.value = ''
+  try {
+    await api.desfazerContato(ultimaCompra.value.id)
+    ultimaCompra.value = null
+    await refresh()
+  } catch {
+    erroDesfazer.value = 'Não foi possível desfazer. Tente de novo.'
+  }
+}
 
 function voltarParaHoje() {
   dataSelecionada.value = hoje
@@ -53,6 +68,11 @@ function voltarParaHoje() {
         Voltar para hoje
       </Botao>
     </header>
+
+    <Aviso v-if="ultimaCompra" tipo="atencao" :titulo="`Compra de ${ultimaCompra.animal} registrada`">
+      <p v-if="erroDesfazer" role="alert">{{ erroDesfazer }}</p>
+      <Botao variante="fantasma" @click="desfazerCompra">Desfazer</Botao>
+    </Aviso>
 
     <Aviso v-if="error" tipo="erro" titulo="Não foi possível carregar a fila">
       {{ error.message }}
@@ -121,7 +141,6 @@ function voltarParaHoje() {
           >
             <Plaqueta
               :nome="item.animal.nome"
-              :especie="item.animal.especie"
               :estado="item.estadoPlaqueta"
               :progresso="item.ciclo.progresso"
               :produto="item.produto.nome"

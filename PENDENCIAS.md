@@ -38,13 +38,15 @@ Cada item traz o contexto, a decisão tomada e o que ainda precisa de confirmaç
   vem de `wrangler secret put`. Para desenvolvimento local (`wrangler dev`) existe
   um valor em `.dev.vars` (arquivo ignorado pelo Git). Testes injetam o segredo
   diretamente no `env`. Sem segredo, a API falha fechada (500).
-- **Credenciais de demonstração.** A migração `0003` atualiza os usuários do seed
-  para senha real `petlembra123` (PBKDF2/SHA-256, 100.000 iterações):
-  `dono@amigofiel.com.br`, `dono@boiforte.com.br` e `admin@petlembra.com.br`.
-  Apenas para ambiente de desenvolvimento.
-- **Login do admin da plataforma.** No Onda 2, o login aceita apenas usuários com
-  loja (perfis `dono` e `atendente`). O perfil `admin_plataforma` responde
-  `403 ACESSO_ADMIN_INDISPONIVEL`; o painel de admin chega na Onda 4 (F14).
+- **Dados de demonstração.** Os arquivos `0002_dados_ficticios.sql` e
+  `0003_senhas_demonstracao.sql` ficam em `apps/api/seed`, fora das migrações
+  aplicadas em produção. `db:seed:local` os executa apenas no D1 local e contém
+  credenciais conhecidas para testes. Para criar o administrador de produção,
+  `apps/api/scripts/criar-admin.mjs` gera SQL com senha definida pelo operador.
+- **Login do admin da plataforma.** O perfil `admin_plataforma` autentica sem
+  loja (`loja: null`) e acessa o painel `/admin`. Em produção, a conta é criada
+  manualmente com `apps/api/scripts/criar-admin.mjs`; não há administrador
+  demonstrativo nas migrações.
 - **Recuperação de senha sem provedor de e-mail.** Não há provedor de e-mail
   configurado nesta onda. A rota gera o token de uso único e o registra apenas o
   hash; em ambiente diferente de produção, o link de redefinição é escrito no
@@ -62,9 +64,11 @@ Cada item traz o contexto, a decisão tomada e o que ainda precisa de confirmaç
   `useRequestFetch()` (repassa o cookie no SSR) e o `runtimeConfig` privado ganhou
   `apiBase` absoluto (`http://localhost:8787/api/v1` no desenvolvimento), sobrescrevível
   por `NUXT_API_BASE`. O `public.apiBase` segue relativo (`/api/v1`) no navegador.
-- **3º passo do primeiro acesso (F5).** A importação por CSV é a tarefa **B11 da
-  Onda 4**; por isso o passo "Importar clientes" do F5 é, nesta onda, um passo
-  informativo com opção de concluir depois, sem persistência.
+- **3º passo do primeiro acesso (F5).** O passo "Importar clientes" usa as rotas
+  existentes de prévia e confirmação do CSV. Mostra linhas válidas e erros por
+  linha; a confirmação importa as linhas válidas, ignora compras já existentes e
+  apresenta o resumo de tutores, animais, produtos e compras criados/reaproveitados.
+  O CSV aceita vírgula ou ponto e vírgula e deve ser salvo em UTF-8.
 
 ## Onda 3 — núcleo
 

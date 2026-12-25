@@ -113,3 +113,42 @@ describe('POST /contatos — três tentativas sem resposta', () => {
     expect(quarta.status).toBe(409)
   })
 })
+
+describe('POST /contatos com "comprou"', () => {
+  it('registra a compra, encerra o ciclo e agenda o próximo', async () => {
+    const res = await postarContato({ cicloId: CICLO_REX, resultado: 'comprou' })
+    expect(res.status).toBe(201)
+
+    const { results } = await ambiente.env.DB.prepare(
+      `SELECT n.status, n.data_compra, n.data_contato FROM ciclos a
+         JOIN ciclos n ON n.animal_id = a.animal_id AND n.produto_id = a.produto_id
+        WHERE a.id = ? AND n.status = 'aberto'`
+    )
+      .bind(CICLO_REX)
+      .all<{ data_compra: string; data_contato: string }>()
+    expect(results).toHaveLength(1)
+    expect(results[0]?.data_compra).toBe(hojeSaoPaulo())
+    expect(results[0]!.data_contato > hojeSaoPaulo()).toBe(true)
+
+    // Repetir o clique não registra duas compras.
+
+    expect((await postarContato({ cicloId: CICLO_REX, resultado: 'comprou' })).status).toBe(409)
+
+    // Desfazer devolve o ciclo antigo à fila e fecha o novo.
+    const { id } = (await res.json()) as { id: string }
+    const desfazer = await app.request(
+      `/api/v1/contatos/${id}/desfazer`,
+      { method: 'POST', headers: { cookie } },
+      ambiente.env
+    )
+    expect(desfazer.status).toBe(204)
+    const abertos = await ambiente.env.DB.prepare(
+      `SELECT n.id FROM ciclos a
+         JOIN ciclos n ON n.animal_id = a.animal_id AND n.produto_id = a.produto_id
+        WHERE a.id = ? AND n.status = 'aberto'`
+    )
+      .bind(CICLO_REX)
+      .all<{ id: string }>()
+    expect(abertos.results.map((ciclo) => ciclo.id)).toEqual([CICLO_REX])
+  })
+})

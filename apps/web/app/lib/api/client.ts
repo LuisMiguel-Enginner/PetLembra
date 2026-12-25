@@ -261,6 +261,7 @@ export function criarClienteApi(apiBase: string, fetcher: typeof $fetch = $fetch
 
     // Contatos (Onda 3, B10).
     listarContatos: (cicloId: Id) => pedir<Contato[]>('/contatos', { query: { cicloId } }),
+    desfazerContato: (id: Id) => pedir<void>(`/contatos/${id}/desfazer`, { metodo: 'POST' }),
     registrarContato: (dados: RegistrarContato) =>
       pedir<Contato>('/contatos', { metodo: 'POST', corpo: dados }),
     gerarLinkWhatsapp: (dados: GerarLinkWhatsapp) =>

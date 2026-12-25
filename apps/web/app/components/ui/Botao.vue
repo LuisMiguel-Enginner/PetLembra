@@ -30,7 +30,7 @@ const variantes: Record<Variante, string> = {
 const bloqueado = computed(() => props.desabilitado || props.carregando)
 
 const classes = computed(() => [
-  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-pilula px-5 py-2 font-texto text-sm font-medium transition-colors',
+  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-5 py-2 font-texto text-sm font-medium transition-colors',
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde focus-visible:ring-offset-2 focus-visible:ring-offset-nevoa',
   variantes[props.variante],
   props.larguraTotal ? 'w-full' : '',

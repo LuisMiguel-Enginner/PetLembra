@@ -5,8 +5,6 @@ import type { Hono } from 'hono'
 import type { Env } from '../../src/env'
 import type { AppEnv } from '../../src/tipos'
 
-const DIR_MIGRACOES = fileURLToPath(new URL('../../migrations/', import.meta.url))
-
 /**
  * Divide o SQL de uma migração em comandos individuais. O `exec()` do D1 é
  * limitado a uma instrução por linha e não aceita comentários, então removemos
@@ -39,7 +37,9 @@ const SEGREDO_TESTE = 'segredo-de-teste-onda-2'
  * Sobe um Miniflare com D1 e R2 locais e aplica, em ordem, todas as migrações
  * de `apps/api/migrations`. O `env` devolvido é injetado em `app.request`.
  */
-export async function criarAmbiente(): Promise<Ambiente> {
+export async function criarAmbiente(
+  opcoes: { incluirSeeds?: boolean } = {}
+): Promise<Ambiente> {
   const mf = new Miniflare({
     modules: true,
     script: 'export default { fetch() { return new Response("ok") } }',
@@ -51,11 +51,16 @@ export async function criarAmbiente(): Promise<Ambiente> {
   const db = (await mf.getD1Database('DB')) as unknown as Env['DB']
   const bucket = (await mf.getR2Bucket('BUCKET')) as unknown as Env['BUCKET']
 
-  const arquivos = (await readdir(DIR_MIGRACOES)).filter((nome) => nome.endsWith('.sql')).sort()
-  for (const nome of arquivos) {
-    const sql = await readFile(new URL(`../../migrations/${nome}`, import.meta.url), 'utf8')
-    for (const comando of dividirSql(sql)) {
-      await db.prepare(comando).run()
+  // Primeiro o esquema, depois os dados de demonstração (que não vão para produção).
+  const pastas = opcoes.incluirSeeds === false ? ['migrations'] : ['migrations', 'seed']
+  for (const pasta of pastas) {
+    const dir = new URL(`../../${pasta}/`, import.meta.url)
+    const arquivos = (await readdir(fileURLToPath(dir))).filter((nome) => nome.endsWith('.sql')).sort()
+    for (const nome of arquivos) {
+      const sql = await readFile(new URL(nome, dir), 'utf8')
+      for (const comando of dividirSql(sql)) {
+        await db.prepare(comando).run()
+      }
     }
   }
 

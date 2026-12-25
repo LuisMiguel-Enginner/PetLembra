@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
-import RostoAnimal from '~/components/RostoAnimal.vue'
 
 type Estado = 'em_dia' | 'chamar_hoje' | 'atrasado'
 type Tamanho = 'sm' | 'md' | 'lg'
@@ -14,8 +13,9 @@ const props = withDefaults(
     dataContato?: string
     tamanho?: Tamanho
     animar?: boolean
-    especie?: string
+    /** Cor do corpo da plaqueta (identidade da loja). */
     corBase?: string
+    /** Cor do anel de ação (identidade da loja). */
     corAcao?: string
   }>(),
   {
@@ -23,30 +23,27 @@ const props = withDefaults(
     progresso: 0,
     tamanho: 'md',
     animar: false,
-    especie: '',
     corBase: '#14322b',
     corAcao: '#cfa760'
   }
 )
 
+// Geometria do SVG (viewBox 0 0 200 240).
 const CENTRO_X = 100
 const CENTRO_Y = 150
-const RAIO_ANEL = 68
-const ESPESSURA_ANEL = 8
+const RAIO_ANEL = 66
+const ESPESSURA_ANEL = 10
 const CIRCUNFERENCIA = 2 * Math.PI * RAIO_ANEL
 
+/** Limita o progresso ao intervalo 0..1 e trata NaN/valores não finitos. */
 const progressoNormalizado = computed(() => {
   const valor = Number(props.progresso)
   if (!Number.isFinite(valor)) return 0
   return Math.min(1, Math.max(0, valor))
 })
 
+/** Quanto do anel ainda falta desenhar (circunferência × (1 − progresso)). */
 const deslocamentoAnel = computed(() => CIRCUNFERENCIA * (1 - progressoNormalizado.value))
-const offsetAnel = ref(deslocamentoAnel.value)
-
-watch(deslocamentoAnel, (valor) => {
-  offsetAnel.value = valor
-})
 
 const rotuloEstado = computed(() => {
   switch (props.estado) {
@@ -60,9 +57,8 @@ const rotuloEstado = computed(() => {
 })
 
 const corAnel = computed(() => (props.estado === 'atrasado' ? '#a83c12' : props.corAcao))
-const classeEstado = computed(() =>
-  props.estado === 'atrasado' ? 'bg-telha text-nevoa' : 'bg-lima text-tinta'
-)
+
+const classePonto = computed(() => (props.estado === 'atrasado' ? 'bg-telha' : 'bg-lima'))
 
 const classeTamanho = computed(() => {
   switch (props.tamanho) {
@@ -75,6 +71,12 @@ const classeTamanho = computed(() => {
   }
 })
 
+const rotuloAcessivel = computed(() =>
+  props.produto
+    ? `${props.nome}, ${props.produto} — ${rotuloEstado.value}`
+    : `${props.nome} — ${rotuloEstado.value}`
+)
+
 function prefereMovimentoReduzido(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
     return false
@@ -84,6 +86,13 @@ function prefereMovimentoReduzido(): boolean {
 
 const reduzMovimento = ref(prefereMovimentoReduzido())
 const balancando = ref(false)
+
+// Offset exibido no anel; permite reiniciar a transição quando `animar` dispara.
+const offsetAnel = ref(deslocamentoAnel.value)
+watch(deslocamentoAnel, (valor) => {
+  offsetAnel.value = valor
+})
+
 let temporizador: ReturnType<typeof setTimeout> | undefined
 
 async function reiniciarAnel() {
@@ -96,10 +105,11 @@ watch(
   () => props.animar,
   (novo, anterior) => {
     if (!novo || anterior) return
-    void reiniciarAnel()
     if (prefereMovimentoReduzido()) return
 
     balancando.value = true
+    void reiniciarAnel()
+
     if (temporizador) clearTimeout(temporizador)
     temporizador = setTimeout(() => {
       balancando.value = false
@@ -118,38 +128,35 @@ const estiloAnel = computed(() => ({
 
 <template>
   <figure
-    class="inline-flex max-w-full flex-col items-center"
-    :class="classeTamanho"
+    class="inline-flex flex-col items-center"
+    :class="[classeTamanho, { 'animate-balancar': balancando }]"
     :data-progresso="progressoNormalizado"
   >
     <svg
-      class="h-auto w-full origin-center"
-      :class="{ 'animate-balancar': balancando }"
+      class="h-auto w-full"
       viewBox="0 0 200 240"
       role="img"
-      :aria-label="`${nome}${produto ? `, ${produto}` : ''} — ${rotuloEstado}`"
+      :aria-label="rotuloAcessivel"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <circle cx="100" cy="32" r="14" fill="none" :stroke="corAcao" stroke-width="7" />
-      <circle cx="100" cy="62" r="7" fill="none" :stroke="corAcao" stroke-width="5" />
-      <circle :cx="CENTRO_X" :cy="CENTRO_Y" r="78" :fill="corBase" />
-      <circle
-        :cx="CENTRO_X"
-        :cy="CENTRO_Y"
-        r="71"
-        fill="#f7f5f0"
-        :stroke="corAcao"
-        stroke-width="2"
-      />
+      <!-- Medalha de identificação: argola, corpo, aro e miolo. -->
+      <circle cx="100" cy="36" r="19" fill="none" :stroke="corAcao" stroke-width="9" />
+      <circle :cx="CENTRO_X" :cy="CENTRO_Y" r="90" :fill="corBase" />
+      <circle :cx="CENTRO_X" :cy="CENTRO_Y" r="83" fill="none" :stroke="corAcao" stroke-width="3" />
+      <circle :cx="CENTRO_X" :cy="CENTRO_Y" r="74" fill="#f7f5f0" />
+
+      <!-- Trilho do anel de ciclo. -->
       <circle
         :cx="CENTRO_X"
         :cy="CENTRO_Y"
         :r="RAIO_ANEL"
         fill="none"
-        stroke="#171f1c"
-        stroke-opacity="0.14"
+        :stroke="corBase"
+        stroke-opacity="0.15"
         :stroke-width="ESPESSURA_ANEL"
       />
+
+      <!-- Preenchimento do anel conforme o progresso do ciclo. -->
       <circle
         :cx="CENTRO_X"
         :cy="CENTRO_Y"
@@ -163,25 +170,48 @@ const estiloAnel = computed(() => ({
         :transform="`rotate(-90 ${CENTRO_X} ${CENTRO_Y})`"
         :style="estiloAnel"
       />
-      <g transform="translate(76 112) scale(0.48)">
-        <RostoAnimal :especie="especie" cor="#14322b" detalhe="#cfa760" />
-      </g>
+
+      <!-- Nome do animal gravado. -->
+      <text
+        :x="CENTRO_X"
+        :y="CENTRO_Y - 8"
+        text-anchor="middle"
+        dominant-baseline="central"
+        fill="#171f1c"
+        class="font-titulo"
+        font-size="30"
+        font-weight="700"
+      >
+        {{ nome }}
+      </text>
+
+      <!-- Linha secundária discreta com o produto. -->
+      <text
+        v-if="produto"
+        :x="CENTRO_X"
+        :y="CENTRO_Y + 26"
+        text-anchor="middle"
+        dominant-baseline="central"
+        fill="#171f1c"
+        fill-opacity="0.7"
+        class="font-texto"
+        font-size="13"
+      >
+        {{ produto.length > 14 ? `${produto.slice(0, 13)}…` : produto }}
+      </text>
     </svg>
 
-    <figcaption class="mt-2 flex max-w-full flex-col items-center gap-1 text-center">
-      <span class="max-w-full break-words font-titulo text-lg font-bold leading-tight text-tinta">
-        {{ nome }}
-      </span>
-      <span v-if="produto" class="max-w-full break-words font-texto text-xs text-tinta/70">
+    <figcaption class="mt-3 flex flex-col items-center gap-1 text-center">
+      <span v-if="produto" class="max-w-full break-words font-texto text-sm text-tinta">
         {{ produto }}
       </span>
       <span
-        class="inline-flex items-center gap-2 rounded-pilula px-3 py-1 font-texto text-sm font-medium"
-        :class="classeEstado"
+        class="inline-flex items-center gap-2 rounded-pilula bg-nevoa px-3 py-1 font-texto text-sm font-medium text-tinta"
       >
+        <span class="inline-block h-2 w-2 rounded-full" :class="classePonto" aria-hidden="true" />
         {{ rotuloEstado }}
       </span>
-      <span v-if="dataContato" class="font-texto text-xs text-tinta/70">
+      <span v-if="dataContato" class="font-texto text-xs text-tinta/60">
         {{ dataContato }}
       </span>
     </figcaption>

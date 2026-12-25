@@ -187,7 +187,6 @@ async function confirmarCompra() {
           >
             <Plaqueta
               :nome="animal.nome"
-              :especie="animal.especie"
               :estado="estadoPlaqueta(ciclo.dataContato, hoje)"
               :progresso="ciclo.progresso"
               :produto="nomeProduto(ciclo.produtoId)"

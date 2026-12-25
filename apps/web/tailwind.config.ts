@@ -13,13 +13,7 @@ export default {
         lima: '#cfa760',
         nevoa: '#f7f5f0',
         tinta: '#171f1c',
-        telha: '#a83c12',
-        // Aliases preservam as classes das telas que ainda usam os tokens antigos.
-        indigo: '#14322b',
-        gema: '#cfa760',
-        giz: '#f7f5f0',
-        coral: '#a83c12',
-        menta: '#cfa760'
+        telha: '#a83c12'
       },
       fontFamily: {
         titulo: ['"Bricolage Grotesque"', 'ui-sans-serif', 'system-ui', 'sans-serif'],

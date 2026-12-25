@@ -8,7 +8,7 @@ INSERT INTO lojas
    logo_url, status, criado_em, atualizado_em) VALUES
   ('11111111-1111-4111-8111-111111111111', 'Pet Shop Amigo Fiel',
    '12345678000190', '1133334444', 'contato@amigofiel.com.br', 3,
-   '#12382b', '#c8f04b', NULL, 'ativa',
+   '#14322b', '#cfa760', NULL, 'ativa',
    '2026-01-05T12:00:00Z', '2026-01-05T12:00:00Z'),
   ('22222222-2222-4222-8222-222222222222', 'Agropecuária Boi Forte',
    '98765432000155', '6233332222', 'contato@boiforte.com.br', 5,
@@ -218,5 +218,5 @@ INSERT INTO assinaturas
 VALUES
   ('7a000001-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111',
    'asaas', 'cli_ficticio_amigo_fiel', 'sub_ficticia_amigo_fiel', 'essencial',
-   9900, 'teste', '2027-01-15', '2027-01-15', '2026-12-15T12:00:00Z',
+   4900, 'teste', '2027-01-15', '2027-01-15', '2026-12-15T12:00:00Z',
    '2026-12-15T12:00:00Z');
