@@ -15,15 +15,15 @@ const props = withDefaults(
   defineProps<{
     /** Espécie em texto livre (ex.: "Cão", "Gato", "Calopsita"). */
     especie?: string
-    /** Cor do pelo/penas (normalmente o giz, sobre a medalha escura). */
+    /** Cor do pelo ou das penas. */
     cor?: string
     /** Cor dos traços (olhos, nariz, boca). */
     detalhe?: string
   }>(),
   {
     especie: '',
-    cor: '#f7f6fd',
-    detalhe: '#1d1442'
+    cor: '#14322b',
+    detalhe: '#cfa760'
   }
 )
 
@@ -126,7 +126,7 @@ defineExpose({ rosto })
         stroke-width="3"
         stroke-linecap="round"
       />
-      <path d="M50 52l16 7-16 7z" fill="#ffc233" :stroke="detalhe" stroke-width="2.5" />
+      <path d="M50 52l16 7-16 7z" fill="#cfa760" :stroke="detalhe" stroke-width="2.5" />
       <circle cx="41" cy="45" r="4.5" :fill="detalhe" />
     </g>
 

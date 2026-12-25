@@ -39,8 +39,8 @@ export const MOCK_LOJA: Loja = {
   telefone: '+5511988887777',
   email: 'contato@boacompanhia.com.br',
   antecedenciaDias: 3,
-  corBase: '#12382b',
-  corAcao: '#c8f04b',
+  corBase: '#14322b',
+  corAcao: '#cfa760',
   status: STATUS_LOJA.ATIVA
 }
 

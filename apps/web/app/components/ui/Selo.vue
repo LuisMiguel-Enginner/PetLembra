@@ -20,11 +20,11 @@ const textos: Record<Estado, string> = {
   neutro: '—'
 }
 
-// Estado sempre com cor + texto; sobre coral, gema e menta o texto é tinta.
+// Estado sempre com cor + texto; os tons escuros usam texto claro para contraste.
 const variantes: Record<Estado, string> = {
-  em_dia: 'bg-menta text-tinta',
+  em_dia: 'bg-verde text-nevoa',
   chamar_hoje: 'bg-gema text-tinta',
-  atrasado: 'bg-coral text-tinta',
+  atrasado: 'bg-coral text-nevoa',
   neutro: 'bg-transparent text-tinta'
 }
 

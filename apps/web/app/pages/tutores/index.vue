@@ -266,7 +266,7 @@ async function salvarAnimal() {
               class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-pilula border-2 border-tinta bg-gema [&>svg]:h-8 [&>svg]:w-8"
               aria-hidden="true"
             >
-              <RostoAnimal :especie="animal.especie" cor="#1d1442" detalhe="#f7f6fd" />
+              <RostoAnimal :especie="animal.especie" cor="#14322b" detalhe="#cfa760" />
             </span>
             <span
               class="w-full truncate text-center font-texto text-xs text-tinta"

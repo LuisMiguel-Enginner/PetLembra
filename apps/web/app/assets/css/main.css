@@ -4,12 +4,11 @@
 
 @layer base {
   :root {
-    --plq-tinta: #1d1442;
-    --plq-indigo: #3d2fd1;
-    --plq-coral: #ff6044;
-    --plq-gema: #ffc233;
-    --plq-menta: #2fd4a0;
-    --plq-giz: #f7f6fd;
+    --plq-verde: #14322b;
+    --plq-lima: #cfa760;
+    --plq-nevoa: #f7f5f0;
+    --plq-tinta: #171f1c;
+    --plq-telha: #a83c12;
   }
 
   html {
@@ -17,7 +16,7 @@
   }
 
   body {
-    @apply bg-giz text-tinta font-texto antialiased;
+    @apply bg-nevoa text-tinta font-texto antialiased;
   }
 
   h1,
@@ -27,19 +26,23 @@
   }
 
   :focus-visible {
-    outline: 2px solid theme('colors.tinta');
+    outline: 2px solid theme('colors.verde');
     outline-offset: 2px;
   }
+}
 
-  /* Nada se move sozinho; quem pede movimento reduzido não recebe animação. */
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.001ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.001ms !important;
-      scroll-behavior: auto !important;
-    }
+/* Superfícies brancas: linha fina no lugar de só sombra. */
+@layer utilities {
+  .shadow-plq {
+    box-shadow: 0 0 0 1px rgba(20, 50, 43, 0.09), 0 8px 24px -16px rgba(20, 50, 43, 0.25);
   }
+}
+
+/* Título de página com a costura da coleira. */
+main h1::after {
+  content: '';
+  display: block;
+  width: 3rem;
+  margin-top: 0.5rem;
+  border-top: 2px dashed theme('colors.lima');
 }

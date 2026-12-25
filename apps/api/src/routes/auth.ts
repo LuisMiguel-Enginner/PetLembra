@@ -98,7 +98,7 @@ authRoutes.post('/cadastro', async (c) => {
     db
       .prepare(
         `INSERT INTO lojas (id, nome, antecedencia_dias, cor_base, cor_acao, status, criado_em, atualizado_em)
-         VALUES (?, ?, ?, '#12382b', '#c8f04b', 'ativa', ?, ?)`
+         VALUES (?, ?, ?, '#14322b', '#cfa760', 'ativa', ?, ?)`
       )
       .bind(lojaId, dados.nomeLoja, ANTECEDENCIA_PADRAO_DIAS, agora, agora),
     db

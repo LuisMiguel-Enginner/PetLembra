@@ -36,16 +36,19 @@ const circulo: Record<Tom, string> = {
   erro: 'bg-giz'
 }
 
-const corRosto = computed(() => (props.carregando ? '#f7f6fd' : '#1d1442'))
-const corDetalhe = computed(() => (props.carregando ? '#1d1442' : '#f7f6fd'))
 const carregando = computed(() => props.tom === 'carregando')
+const corRosto = computed(() => (carregando.value ? '#f7f5f0' : '#14322b'))
+const corDetalhe = computed(() => (carregando.value ? '#14322b' : '#f7f5f0'))
 </script>
 
 <template>
   <div
     role="status"
-    class="flex items-center gap-3 rounded-plaqueta border-2 border-tinta p-5 text-tinta"
-    :class="carregando ? 'justify-center bg-giz' : `${fundo[tom]} flex-col text-center`"
+    class="flex items-center gap-3 rounded-plaqueta border-2 border-tinta p-5"
+    :class="[
+      carregando ? 'justify-center bg-giz text-tinta' : `${fundo[tom]} flex-col text-center`,
+      tom === 'erro' && !carregando ? 'text-nevoa' : 'text-tinta'
+    ]"
   >
     <span
       class="flex shrink-0 items-center justify-center rounded-pilula border-2 border-tinta"
@@ -56,8 +59,8 @@ const carregando = computed(() => props.tom === 'carregando')
     </span>
 
     <div :class="carregando ? 'min-w-0' : 'flex flex-col items-center gap-1'">
-      <p v-if="titulo" class="font-titulo text-lg font-bold text-tinta">{{ titulo }}</p>
-      <p v-if="$slots.default" class="max-w-md font-texto text-sm text-tinta/80">
+      <p v-if="titulo" class="font-titulo text-lg font-bold">{{ titulo }}</p>
+      <p v-if="$slots.default" class="max-w-md font-texto text-sm opacity-80">
         <slot />
       </p>
       <div v-if="$slots.acao" class="mt-2">

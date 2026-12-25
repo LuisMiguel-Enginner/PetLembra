@@ -66,21 +66,27 @@ describe('Plaqueta', () => {
     expect(wrapper.find('[data-rosto]').attributes('data-rosto')).toBe('cachorro')
   })
 
-  it('oferece balanço no hover/foco e gira uma vez ao comprar', async () => {
+  it('anima uma vez ao registrar a compra, respeitando movimento reduzido', async () => {
     const wrapper = mount(Plaqueta, { props: { nome: 'Thor', animar: false } })
     const svg = wrapper.find('svg')
-    expect(svg.classes().join(' ')).toContain('group-hover:animate-balancar')
-    expect(svg.classes()).not.toContain('animate-girar')
+    expect(svg.classes()).not.toContain('animate-balancar')
 
     await wrapper.setProps({ animar: true })
     await nextTick()
 
     if (movimentoReduzido()) {
-      // Ambiente com prefers-reduced-motion: não deve animar nem quebrar.
       expect(wrapper.find('svg').exists()).toBe(true)
-      expect(wrapper.find('svg').classes()).not.toContain('animate-girar')
+      expect(svg.classes()).not.toContain('animate-balancar')
     } else {
-      expect(wrapper.find('svg').classes()).toContain('animate-girar')
+      expect(svg.classes()).toContain('animate-balancar')
     }
+  })
+
+  it('mantém nome e produto completos e legíveis', () => {
+    const nome = 'Mel da Serra'
+    const produto = 'Ração natural para cães adultos'
+    const wrapper = mount(Plaqueta, { props: { nome, produto } })
+    expect(wrapper.text()).toContain(nome)
+    expect(wrapper.text()).toContain(produto)
   })
 })

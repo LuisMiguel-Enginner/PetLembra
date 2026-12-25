@@ -26,7 +26,7 @@ function voltar() {
     <!-- Bloco de cor cheia com o bicho desenhado, o código e o que fazer. -->
     <div
       class="flex w-full max-w-md flex-col items-center gap-3 rounded-plaqueta border-2 border-tinta p-6 text-center"
-      :class="ehNaoEncontrado ? 'bg-gema' : 'bg-coral'"
+      :class="ehNaoEncontrado ? 'bg-gema text-tinta' : 'bg-coral text-nevoa'"
     >
       <span
         class="flex h-24 w-24 items-center justify-center rounded-pilula border-2 border-tinta bg-giz [&>svg]:h-16 [&>svg]:w-16"
@@ -34,14 +34,14 @@ function voltar() {
       >
         <RostoAnimal
           :especie="ehNaoEncontrado ? 'gato' : 'cachorro'"
-          cor="#1d1442"
-          detalhe="#f7f6fd"
+          cor="#14322b"
+          detalhe="#cfa760"
         />
       </span>
 
       <p class="font-titulo text-5xl font-bold leading-none">{{ error?.statusCode ?? 500 }}</p>
       <h1 class="font-titulo text-2xl font-bold">{{ titulo }}</h1>
-      <p class="max-w-sm font-texto text-sm text-tinta/80">{{ descricao }}</p>
+      <p class="max-w-sm font-texto text-sm opacity-80">{{ descricao }}</p>
 
       <Botao class="mt-2" @click="voltar">Voltar para o início</Botao>
     </div>

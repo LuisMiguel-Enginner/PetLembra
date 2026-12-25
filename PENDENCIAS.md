@@ -176,3 +176,19 @@ Cada item traz o contexto, a decisão tomada e o que ainda precisa de confirmaç
   (`JWT_SECRET`, `ASAAS_*`, `CLOUDFLARE_*`, `NUXT_PUBLIC_WHATSAPP_CONTATO`).
 - **`vue-tsc`:** reavaliar o aviso `[Vue] Load plugin failed: vue-router/volar/sfc-route-blocks`
   (descompasso de versão entre `vue-tsc` e `vue-router`); não é fatal.
+
+## Redesign da identidade visual
+
+- **Paleta e componentes.** O redesign usa verde `#14322b`, latão `#cfa760`,
+  marfim `#f7f5f0`, tinta `#171f1c` e telha `#a83c12`. A plaqueta virou uma medalha
+  redonda com argola e anel de ciclo; nome e produto completos aparecem abaixo,
+  sem truncamento. O balanço ocorre ao registrar compra e respeita
+  `prefers-reduced-motion`.
+- **Compatibilidade visual.** As classes antigas de cor do Tailwind que ainda são
+  usadas em telas não substituídas apontam para a nova paleta, evitando perder
+  estilos durante a transição.
+- **Migração 0006.** As lojas com os valores de marca antigos são atualizadas; cores
+  personalizadas não são alteradas. A migração local foi aplicada com
+  `db:migrate:local`; a remota será executada pelo deploy/migração de produção.
+- **Demonstração da landing.** A demonstração usa produtos de ciclo padrão e não
+  sugere recompra de ração na primeira compra.

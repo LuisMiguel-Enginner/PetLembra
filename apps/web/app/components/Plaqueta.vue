@@ -1,16 +1,7 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import RostoAnimal from '~/components/RostoAnimal.vue'
-import Selo from '~/components/ui/Selo.vue'
 
-/**
- * Plaqueta da direção "Varal de coleiras": cada animal é uma medalha redonda
- * pendurada numa coleira colorida. O rosto do bicho fica gravado na medalha, o
- * anel em volta mostra o ciclo e, embaixo, fora da medalha, ficam o nome grande,
- * o estado (sempre em texto, nunca só cor) e a data legível.
- *
- * Mesmas props de antes, mais `especie`.
- */
 type Estado = 'em_dia' | 'chamar_hoje' | 'atrasado'
 type Tamanho = 'sm' | 'md' | 'lg'
 
@@ -22,13 +13,9 @@ const props = withDefaults(
     produto?: string
     dataContato?: string
     tamanho?: Tamanho
-    /** Quando vira verdadeiro, a medalha gira uma vez e fica menta (comprou). */
     animar?: boolean
-    /** Espécie do animal; escolhe o rosto desenhado (ver RostoAnimal). */
     especie?: string
-    /** Cor do corpo da medalha (identidade da loja). */
     corBase?: string
-    /** Cor da coleira (identidade da loja). */
     corAcao?: string
   }>(),
   {
@@ -37,20 +24,16 @@ const props = withDefaults(
     tamanho: 'md',
     animar: false,
     especie: '',
-    corBase: '#3d2fd1',
-    corAcao: '#ffc233'
+    corBase: '#14322b',
+    corAcao: '#cfa760'
   }
 )
 
-// Geometria do SVG (viewBox 0 0 200 250).
 const CENTRO_X = 100
 const CENTRO_Y = 150
-const RAIO_ANEL = 88
-const ESPESSURA_ANEL = 9
+const RAIO_ANEL = 68
+const ESPESSURA_ANEL = 8
 const CIRCUNFERENCIA = 2 * Math.PI * RAIO_ANEL
-
-const idBase = useId()
-const nomeId = `plq-nome-${idBase}`
 
 const progressoNormalizado = computed(() => {
   const valor = Number(props.progresso)
@@ -58,16 +41,12 @@ const progressoNormalizado = computed(() => {
   return Math.min(1, Math.max(0, valor))
 })
 
-const offsetAnel = ref(CIRCUNFERENCIA * (1 - progressoNormalizado.value))
-watch(progressoNormalizado, (valor) => {
-  offsetAnel.value = CIRCUNFERENCIA * (1 - valor)
-})
+const deslocamentoAnel = computed(() => CIRCUNFERENCIA * (1 - progressoNormalizado.value))
+const offsetAnel = ref(deslocamentoAnel.value)
 
-const CORES_ESTADO: Record<Estado, string> = {
-  em_dia: '#2fd4a0',
-  chamar_hoje: '#ffc233',
-  atrasado: '#ff6044'
-}
+watch(deslocamentoAnel, (valor) => {
+  offsetAnel.value = valor
+})
 
 const rotuloEstado = computed(() => {
   switch (props.estado) {
@@ -80,41 +59,22 @@ const rotuloEstado = computed(() => {
   }
 })
 
-const corAnel = computed(() => (comprado.value ? '#2fd4a0' : CORES_ESTADO[props.estado]))
-
-/* ----- Contraste do rosto sobre a cor da loja ----- */
-function luminancia(hex: string): number {
-  const limpo = hex.replace('#', '')
-  const cheio =
-    limpo.length === 3
-      ? limpo
-          .split('')
-          .map((c) => c + c)
-          .join('')
-      : limpo
-  const r = parseInt(cheio.slice(0, 2), 16) / 255
-  const g = parseInt(cheio.slice(2, 4), 16) / 255
-  const b = parseInt(cheio.slice(4, 6), 16) / 255
-  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) return 0
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
-}
-
-const fundoClaro = computed(() => luminancia(props.corBase) > 0.6)
-const corRosto = computed(() => (fundoClaro.value ? '#1d1442' : '#f7f6fd'))
-const corDetalhe = computed(() => (fundoClaro.value ? '#f7f6fd' : '#1d1442'))
+const corAnel = computed(() => (props.estado === 'atrasado' ? '#a83c12' : props.corAcao))
+const classeEstado = computed(() =>
+  props.estado === 'atrasado' ? 'bg-telha text-nevoa' : 'bg-lima text-tinta'
+)
 
 const classeTamanho = computed(() => {
   switch (props.tamanho) {
     case 'sm':
-      return 'w-28'
+      return 'w-32'
     case 'lg':
-      return 'w-56'
+      return 'w-60'
     default:
-      return 'w-40'
+      return 'w-44'
   }
 })
 
-/* ----- Movimento: balança no toque/hover, gira uma vez ao comprar ----- */
 function prefereMovimentoReduzido(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
     return false
@@ -123,21 +83,27 @@ function prefereMovimentoReduzido(): boolean {
 }
 
 const reduzMovimento = ref(prefereMovimentoReduzido())
-const comprado = ref(false)
-const girando = ref(false)
+const balancando = ref(false)
 let temporizador: ReturnType<typeof setTimeout> | undefined
+
+async function reiniciarAnel() {
+  offsetAnel.value = CIRCUNFERENCIA
+  await nextTick()
+  offsetAnel.value = deslocamentoAnel.value
+}
 
 watch(
   () => props.animar,
   (novo, anterior) => {
     if (!novo || anterior) return
-    comprado.value = true
+    void reiniciarAnel()
     if (prefereMovimentoReduzido()) return
-    girando.value = true
+
+    balancando.value = true
     if (temporizador) clearTimeout(temporizador)
     temporizador = setTimeout(() => {
-      girando.value = false
-    }, 700)
+      balancando.value = false
+    }, 600)
   }
 )
 
@@ -152,49 +118,36 @@ const estiloAnel = computed(() => ({
 
 <template>
   <figure
-    class="group inline-flex flex-col items-center"
+    class="inline-flex max-w-full flex-col items-center"
     :class="classeTamanho"
     :data-progresso="progressoNormalizado"
   >
     <svg
       class="h-auto w-full origin-center"
-      :class="
-        girando
-          ? 'animate-girar'
-          : 'group-hover:animate-balancar group-focus-within:animate-balancar active:animate-balancar'
-      "
-      viewBox="0 0 200 250"
-      aria-hidden="true"
+      :class="{ 'animate-balancar': balancando }"
+      viewBox="0 0 200 240"
+      role="img"
+      :aria-label="`${nome}${produto ? `, ${produto}` : ''} — ${rotuloEstado}`"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <!-- Coleira colorida, com a argola que prende a medalha. -->
-      <rect
-        x="46"
-        y="10"
-        width="108"
-        height="24"
-        rx="12"
-        :fill="corAcao"
-        stroke="#1d1442"
-        stroke-width="3"
+      <circle cx="100" cy="32" r="14" fill="none" :stroke="corAcao" stroke-width="7" />
+      <circle cx="100" cy="62" r="7" fill="none" :stroke="corAcao" stroke-width="5" />
+      <circle :cx="CENTRO_X" :cy="CENTRO_Y" r="78" :fill="corBase" />
+      <circle
+        :cx="CENTRO_X"
+        :cy="CENTRO_Y"
+        r="71"
+        fill="#f7f5f0"
+        :stroke="corAcao"
+        stroke-width="2"
       />
-      <circle cx="100" cy="46" r="11" fill="none" stroke="#1d1442" stroke-width="4" />
-      <circle cx="100" cy="46" r="4" fill="#1d1442" />
-
-      <!-- Medalha redonda com o rosto gravado. -->
-      <circle cx="100" cy="150" r="76" :fill="corBase" stroke="#1d1442" stroke-width="4" />
-      <g transform="translate(67 117) scale(0.66)">
-        <RostoAnimal :especie="especie" :cor="corRosto" :detalhe="corDetalhe" />
-      </g>
-
-      <!-- Anel do ciclo: trilho discreto + preenchimento pelo progresso. -->
       <circle
         :cx="CENTRO_X"
         :cy="CENTRO_Y"
         :r="RAIO_ANEL"
         fill="none"
-        stroke="#1d1442"
-        stroke-opacity="0.18"
+        stroke="#171f1c"
+        stroke-opacity="0.14"
         :stroke-width="ESPESSURA_ANEL"
       />
       <circle
@@ -210,15 +163,25 @@ const estiloAnel = computed(() => ({
         :transform="`rotate(-90 ${CENTRO_X} ${CENTRO_Y})`"
         :style="estiloAnel"
       />
+      <g transform="translate(76 112) scale(0.48)">
+        <RostoAnimal :especie="especie" cor="#14322b" detalhe="#cfa760" />
+      </g>
     </svg>
 
-    <figcaption class="mt-2 flex flex-col items-center gap-1 text-center">
-      <span :id="nomeId" class="font-titulo text-lg font-bold leading-tight text-tinta sm:text-xl">
+    <figcaption class="mt-2 flex max-w-full flex-col items-center gap-1 text-center">
+      <span class="max-w-full break-words font-titulo text-lg font-bold leading-tight text-tinta">
         {{ nome }}
       </span>
-      <span v-if="produto" class="font-texto text-xs text-tinta/60">{{ produto }}</span>
-      <Selo :estado="estado" :texto="rotuloEstado" />
-      <span v-if="dataContato" class="font-texto text-xs font-semibold text-tinta">
+      <span v-if="produto" class="max-w-full break-words font-texto text-xs text-tinta/70">
+        {{ produto }}
+      </span>
+      <span
+        class="inline-flex items-center gap-2 rounded-pilula px-3 py-1 font-texto text-sm font-medium"
+        :class="classeEstado"
+      >
+        {{ rotuloEstado }}
+      </span>
+      <span v-if="dataContato" class="font-texto text-xs text-tinta/70">
         {{ dataContato }}
       </span>
     </figcaption>

@@ -18,14 +18,14 @@ describe('Botao', () => {
 
   it('aplica a classe da variante secundario', () => {
     const wrapper = mount(Botao, { props: { variante: 'secundario' } })
-    expect(wrapper.classes()).toContain('bg-gema')
+    expect(wrapper.classes()).toContain('bg-lima')
     expect(wrapper.classes()).toContain('text-tinta')
   })
 
   it('aplica a classe da variante primario por padrão', () => {
     const wrapper = mount(Botao)
     expect(wrapper.attributes('type')).toBe('button')
-    expect(wrapper.classes()).toContain('bg-indigo')
+    expect(wrapper.classes()).toContain('bg-verde')
   })
 
   it('aceita class externa para sobrescrever estilo', () => {
@@ -35,7 +35,7 @@ describe('Botao', () => {
 
   it('respeita a variante perigo e larguraTotal', () => {
     const wrapper = mount(Botao, { props: { variante: 'perigo', larguraTotal: true } })
-    expect(wrapper.classes()).toContain('bg-coral')
+    expect(wrapper.classes()).toContain('bg-telha')
     expect(wrapper.classes()).toContain('w-full')
   })
 })

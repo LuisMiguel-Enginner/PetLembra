@@ -3,7 +3,6 @@ import { computed, reactive, ref, watchEffect } from 'vue'
 import Aviso from '~/components/ui/Aviso.vue'
 import Botao from '~/components/ui/Botao.vue'
 import Campo from '~/components/ui/Campo.vue'
-import EstadoBicho from '~/components/EstadoBicho.vue'
 import Modal from '~/components/ui/Modal.vue'
 import { useApi } from '~/composables/useApi'
 import { useSessao } from '~/composables/useSessao'
@@ -30,8 +29,8 @@ const formLoja = reactive({
   telefone: '',
   email: '',
   antecedenciaDias: '3',
-  corBase: '#3d2fd1',
-  corAcao: '#ffc233'
+  corBase: '#14322b',
+  corAcao: '#cfa760'
 })
 const errosLoja = reactive<Record<string, string>>({})
 const salvandoLoja = ref(false)
@@ -215,7 +214,7 @@ async function salvarConvite() {
 
     <template v-else>
       <!-- Dados da loja -->
-      <section class="rounded-plaqueta border-2 border-tinta bg-gema p-4 text-tinta">
+      <section class="rounded-plaqueta bg-white p-4 shadow-plq">
         <h2 class="font-titulo text-lg font-semibold">Dados da loja</h2>
         <Aviso v-if="avisoLoja" tipo="sucesso" class="mt-3">{{ avisoLoja }}</Aviso>
         <form class="mt-3 flex flex-col gap-4" @submit.prevent="salvarLoja">
@@ -248,7 +247,7 @@ async function salvarConvite() {
                 id="cor-base"
                 v-model="formLoja.corBase"
                 type="color"
-                class="h-11 w-full rounded-plaqueta border-2 border-tinta/30 bg-giz px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+                class="h-11 w-full rounded-plaqueta border border-tinta/20 bg-white px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
               />
             </div>
             <div class="flex flex-col gap-1.5">
@@ -257,7 +256,7 @@ async function salvarConvite() {
                 id="cor-acao"
                 v-model="formLoja.corAcao"
                 type="color"
-                class="h-11 w-full rounded-plaqueta border-2 border-tinta/30 bg-giz px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+                class="h-11 w-full rounded-plaqueta border border-tinta/20 bg-white px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
               />
             </div>
           </div>
@@ -267,7 +266,7 @@ async function salvarConvite() {
           </div>
         </form>
 
-        <div class="mt-6 border-t-2 border-tinta/20 pt-4">
+        <div class="mt-6 border-t border-tinta/10 pt-4">
           <h3 class="font-titulo text-base font-semibold">Logo</h3>
           <p class="mt-1 font-texto text-sm text-tinta/60">PNG, JPEG ou WebP, até 2 MB.</p>
           <Aviso v-if="erroLogo" tipo="erro" class="mt-3">{{ erroLogo }}</Aviso>
@@ -276,10 +275,10 @@ async function salvarConvite() {
               v-if="loja?.logoUrl"
               :src="loja.logoUrl"
               alt="Logo da loja"
-              class="h-14 w-14 rounded-plaqueta border-2 border-tinta object-contain"
+              class="h-14 w-14 rounded-plaqueta border border-tinta/10 object-contain"
             />
             <label
-              class="inline-flex min-h-[44px] cursor-pointer items-center rounded-pilula border-2 border-tinta px-5 font-texto text-sm font-semibold text-tinta hover:bg-tinta/5 focus-within:ring-2 focus-within:ring-indigo"
+              class="inline-flex min-h-[44px] cursor-pointer items-center rounded-pilula border border-verde/40 px-5 font-texto text-sm font-medium text-verde hover:border-verde"
             >
               {{ enviandoLogo ? 'Enviando…' : 'Escolher arquivo' }}
               <input
@@ -295,40 +294,31 @@ async function salvarConvite() {
       </section>
 
       <!-- Modelos de mensagem -->
-      <section class="rounded-plaqueta border-2 border-tinta bg-giz p-4">
+      <section class="rounded-plaqueta bg-white p-4 shadow-plq">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="font-titulo text-lg font-semibold">Modelos de mensagem</h2>
           <Botao variante="fantasma" @click="abrirNovoModelo">Novo modelo</Botao>
         </div>
 
-        <EstadoBicho
-          v-if="carregandoModelos"
-          tom="carregando"
-          titulo="Carregando modelos…"
-          class="mt-3"
-        />
-        <EstadoBicho
+        <p v-if="carregandoModelos" class="mt-3 font-texto text-sm text-tinta/60">
+          Carregando modelos…
+        </p>
+        <Aviso
           v-else-if="erroModelos"
-          tom="erro"
+          tipo="erro"
           titulo="Não foi possível carregar os modelos"
           class="mt-3"
         >
           {{ erroModelos.message }}
-        </EstadoBicho>
-        <EstadoBicho
-          v-else-if="(modelos ?? []).length === 0"
-          especie="coelho"
-          tom="vazio"
-          titulo="Nenhum modelo cadastrado ainda"
-          class="mt-3"
-        >
-          Crie um modelo para reutilizar nas mensagens da loja.
-        </EstadoBicho>
+        </Aviso>
+        <p v-else-if="(modelos ?? []).length === 0" class="mt-3 font-texto text-sm text-tinta/60">
+          Nenhum modelo cadastrado ainda.
+        </p>
         <ul v-else class="mt-3 flex flex-col gap-2">
           <li
             v-for="modelo in modelos"
             :key="modelo.id"
-            class="rounded-plaqueta border-2 border-tinta/30 p-3"
+            class="rounded-plaqueta border border-tinta/10 p-3"
           >
             <div class="flex flex-wrap items-center justify-between gap-2">
               <p class="font-titulo font-semibold">{{ modelo.nome }}</p>
@@ -340,40 +330,31 @@ async function salvarConvite() {
       </section>
 
       <!-- Equipe -->
-      <section class="rounded-plaqueta border-2 border-tinta bg-giz p-4">
+      <section class="rounded-plaqueta bg-white p-4 shadow-plq">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="font-titulo text-lg font-semibold">Equipe</h2>
           <Botao variante="fantasma" @click="abrirNovoConvite">Convidar</Botao>
         </div>
 
-        <EstadoBicho
-          v-if="carregandoEquipe"
-          tom="carregando"
-          titulo="Carregando equipe…"
-          class="mt-3"
-        />
-        <EstadoBicho
+        <p v-if="carregandoEquipe" class="mt-3 font-texto text-sm text-tinta/60">
+          Carregando equipe…
+        </p>
+        <Aviso
           v-else-if="erroEquipe"
-          tom="erro"
+          tipo="erro"
           titulo="Não foi possível carregar a equipe"
           class="mt-3"
         >
           {{ erroEquipe.message }}
-        </EstadoBicho>
-        <EstadoBicho
-          v-else-if="(equipe ?? []).length === 0"
-          especie="gato"
-          tom="vazio"
-          titulo="Nenhum membro além de você"
-          class="mt-3"
-        >
-          Convide quem trabalha com você para dividir os lembretes.
-        </EstadoBicho>
+        </Aviso>
+        <p v-else-if="(equipe ?? []).length === 0" class="mt-3 font-texto text-sm text-tinta/60">
+          Nenhum membro além de você.
+        </p>
         <ul v-else class="mt-3 flex flex-col gap-2">
           <li
             v-for="membro in equipe"
             :key="membro.id"
-            class="flex flex-wrap items-center justify-between gap-2 rounded-plaqueta border-2 border-tinta/30 p-3"
+            class="flex flex-wrap items-center justify-between gap-2 rounded-plaqueta border border-tinta/10 p-3"
           >
             <div>
               <p class="font-titulo font-semibold">{{ membro.nome }}</p>
@@ -385,23 +366,15 @@ async function salvarConvite() {
 
         <div
           v-if="carregandoConvites || erroConvites || (convites ?? []).length > 0"
-          class="mt-4 border-t-2 border-tinta/20 pt-3"
+          class="mt-4 border-t border-tinta/10 pt-3"
         >
           <h3 class="font-titulo text-base font-semibold">Convites pendentes</h3>
-          <EstadoBicho
-            v-if="carregandoConvites"
-            tom="carregando"
-            titulo="Carregando convites…"
-            class="mt-2"
-          />
-          <EstadoBicho
-            v-else-if="erroConvites"
-            tom="erro"
-            titulo="Não foi possível carregar os convites"
-            class="mt-2"
-          >
+          <p v-if="carregandoConvites" class="mt-2 font-texto text-sm text-tinta/60">
+            Carregando convites…
+          </p>
+          <Aviso v-else-if="erroConvites" tipo="erro" class="mt-2">
             {{ erroConvites.message }}
-          </EstadoBicho>
+          </Aviso>
           <ul v-else class="mt-2 flex flex-col gap-1.5">
             <li
               v-for="convite in convites"
@@ -428,7 +401,7 @@ async function salvarConvite() {
           <select
             id="modelo-canal"
             v-model="formModelo.canal"
-            class="min-h-[44px] rounded-plaqueta border-2 border-tinta/30 bg-giz px-3 py-2 font-texto text-tinta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+            class="min-h-[44px] rounded-plaqueta border border-tinta/20 bg-white px-3 py-2 font-texto text-tinta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
           >
             <option v-for="canal in Object.values(CANAIS_MENSAGEM)" :key="canal" :value="canal">
               {{ canal }}
@@ -441,15 +414,15 @@ async function salvarConvite() {
             id="modelo-corpo"
             v-model="formModelo.corpo"
             rows="4"
-            class="rounded-plaqueta border-2 border-tinta/30 bg-giz px-3 py-2 font-texto text-tinta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+            class="rounded-plaqueta border border-tinta/20 bg-white px-3 py-2 font-texto text-tinta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
           />
-          <p v-if="errosModelo.corpo" class="text-sm text-coral">{{ errosModelo.corpo }}</p>
+          <p v-if="errosModelo.corpo" class="text-sm text-telha">{{ errosModelo.corpo }}</p>
         </div>
         <label class="flex min-h-[44px] items-start gap-2 font-texto text-sm text-tinta">
           <input
             v-model="formModelo.padrao"
             type="checkbox"
-            class="mt-1 h-5 w-5 shrink-0 rounded border-tinta/30 text-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+            class="mt-1 h-5 w-5 shrink-0 rounded border-tinta/30 text-verde focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
           />
           <span>Usar como modelo padrão da loja.</span>
         </label>
@@ -483,7 +456,7 @@ async function salvarConvite() {
           <select
             id="convite-perfil"
             v-model="formConvite.perfil"
-            class="min-h-[44px] rounded-plaqueta border-2 border-tinta/30 bg-giz px-3 py-2 font-texto text-tinta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+            class="min-h-[44px] rounded-plaqueta border border-tinta/20 bg-white px-3 py-2 font-texto text-tinta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
           >
             <option :value="PERFIS.ATENDENTE">Atendente</option>
             <option :value="PERFIS.DONO">Dono</option>
