@@ -56,7 +56,7 @@ function irParaLogin() {
 <template>
   <div class="flex flex-col gap-6">
     <div>
-      <h1 class="font-titulo text-2xl font-bold tracking-tight">Definir nova senha</h1>
+      <h1 class="font-titulo text-2xl font-bold tracking-tight text-tinta">Definir nova senha</h1>
       <p class="mt-1 font-texto text-sm text-tinta/70">Escolha uma nova senha para a sua conta.</p>
     </div>
 

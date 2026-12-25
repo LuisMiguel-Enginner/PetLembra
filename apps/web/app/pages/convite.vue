@@ -55,7 +55,7 @@ async function enviar() {
 <template>
   <div class="flex flex-col gap-6">
     <div>
-      <h1 class="font-titulo text-2xl font-bold tracking-tight">Aceitar convite</h1>
+      <h1 class="font-titulo text-2xl font-bold tracking-tight text-tinta">Aceitar convite</h1>
       <p class="mt-1 font-texto text-sm text-tinta/70">
         Você foi convidado para a equipe. Defina seu nome e sua senha.
       </p>

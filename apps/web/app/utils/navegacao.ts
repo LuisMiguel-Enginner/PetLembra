@@ -60,6 +60,18 @@ export const ITENS_NAVEGACAO: ItemNavegacao[] = [
 /** A barra inferior do celular mostra apenas os quatro itens principais. */
 export const ITENS_BARRA_INFERIOR: ItemNavegacao[] = ITENS_NAVEGACAO.slice(0, 4)
 
+/** Ação central destacada da navegação: abre o fluxo de registrar compra. */
+export interface AcaoNavegacao {
+  rotulo: string
+  /** Contorno SVG (viewBox 0 0 24 24) desenhado com `currentColor`. */
+  icone: string[]
+}
+
+export const ACAO_REGISTRAR_COMPRA: AcaoNavegacao = {
+  rotulo: 'Registrar compra',
+  icone: ['M12 5v14', 'M5 12h14']
+}
+
 /** Indica se um item deve aparecer como ativo para o caminho atual. */
 export function ehItemAtivo(caminhoAtual: string, caminhoItem: string): boolean {
   if (caminhoItem === '/') return caminhoAtual === '/'

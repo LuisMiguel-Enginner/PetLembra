@@ -102,7 +102,7 @@ onBeforeUnmount(() => {
   <Teleport to="body">
     <div
       v-if="aberto"
-      class="fixed inset-0 z-50 flex items-end justify-center bg-verde/40 p-4 sm:items-center"
+      class="fixed inset-0 z-50 flex items-end justify-center bg-tinta/50 p-4 sm:items-center"
       @click.self="aoClicarFundo"
     >
       <div
@@ -113,7 +113,7 @@ onBeforeUnmount(() => {
         :aria-labelledby="tituloId"
         :aria-describedby="descricao ? descricaoId : undefined"
         tabindex="-1"
-        class="w-full max-w-lg rounded-plaqueta bg-nevoa p-5 shadow-plq focus:outline-none"
+        class="w-full max-w-lg rounded-plaqueta border-2 border-tinta bg-giz p-5 focus:outline-none"
       >
         <h2 :id="tituloId" class="font-titulo text-lg font-semibold text-tinta">
           {{ titulo }}

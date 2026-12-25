@@ -43,7 +43,7 @@ async function enviar() {
 <template>
   <div class="flex flex-col gap-6">
     <div>
-      <h1 class="font-titulo text-2xl font-bold tracking-tight">Recuperar senha</h1>
+      <h1 class="font-titulo text-2xl font-bold tracking-tight text-tinta">Recuperar senha</h1>
       <p class="mt-1 font-texto text-sm text-tinta/70">
         Informe seu e-mail e enviaremos as instruções de recuperação.
       </p>
@@ -72,9 +72,12 @@ async function enviar() {
       <Botao tipo="submit" largura-total :carregando="enviando">Enviar instruções</Botao>
     </form>
 
-    <p class="font-texto text-sm text-tinta/70">
+    <p class="border-t-2 border-tinta pt-4 font-texto text-sm text-tinta/70">
       Lembrou a senha?
-      <NuxtLink to="/entrar" class="font-medium text-verde underline-offset-2 hover:underline">
+      <NuxtLink
+        to="/entrar"
+        class="rounded-sm font-medium text-indigo underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
+      >
         Entrar
       </NuxtLink>
     </p>

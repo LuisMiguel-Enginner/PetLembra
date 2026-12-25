@@ -46,10 +46,17 @@ async function enviar() {
 
 <template>
   <div class="flex flex-col gap-6">
-    <div>
-      <h1 class="font-titulo text-2xl font-bold tracking-tight">Entrar</h1>
-      <p class="mt-1 font-texto text-sm text-tinta/70">Acesse o painel da sua loja.</p>
-    </div>
+    <header class="flex items-center gap-3">
+      <span
+        class="grid h-12 w-12 shrink-0 place-items-center rounded-pilula border-2 border-tinta bg-indigo shadow-solida"
+      >
+        <RostoAnimal especie="cachorro" class="h-8 w-8" />
+      </span>
+      <div>
+        <h1 class="font-titulo text-2xl font-bold tracking-tight text-tinta">Entrar</h1>
+        <p class="mt-1 font-texto text-sm text-tinta/70">Acesse o painel da sua loja.</p>
+      </div>
+    </header>
 
     <Aviso v-if="erroGeral" tipo="erro" titulo="Não foi possível entrar">
       {{ erroGeral }}
@@ -80,10 +87,10 @@ async function enviar() {
       <Botao tipo="submit" largura-total :carregando="enviando">Entrar</Botao>
     </form>
 
-    <div class="flex flex-col gap-2 font-texto text-sm text-tinta/70">
+    <div class="flex flex-col gap-2 border-t-2 border-tinta pt-4 font-texto text-sm text-tinta/70">
       <NuxtLink
         to="/recuperar-senha"
-        class="w-fit rounded-sm text-verde underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
+        class="w-fit rounded-sm text-indigo underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
       >
         Esqueci minha senha
       </NuxtLink>
@@ -91,14 +98,14 @@ async function enviar() {
         Ainda não tem conta?
         <NuxtLink
           to="/cadastro"
-          class="rounded-sm font-medium text-verde underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
+          class="rounded-sm font-medium text-indigo underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
         >
           Criar loja
         </NuxtLink>
       </p>
       <NuxtLink
         to="/bem-vindo"
-        class="w-fit rounded-sm text-verde underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
+        class="w-fit rounded-sm text-indigo underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo"
       >
         Conheça o PetLembra
       </NuxtLink>
