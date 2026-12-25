@@ -26,6 +26,8 @@ function limparErros() {
 }
 
 async function enviar() {
+  if (enviando.value) return
+
   erroGeral.value = ''
   limparErros()
   enviando.value = true

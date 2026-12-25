@@ -124,11 +124,12 @@ Cada item traz o contexto, a decisão tomada e o que ainda precisa de confirmaç
   `Cache-Control: no-store` e HSTS **somente** quando `ENVIRONMENT=production`;
   (2) `corsRestrito` libera credenciais apenas para `APP_URL` (responde `Vary: Origin` e
   `OPTIONS` → 204); (3) `protecaoCsrf` recusa escrita (método não seguro) com `Origin`
-  desconhecido (`403 ORIGEM_NAO_PERMITIDA`); (4) **limite de requisições** por IP
-  (janela deslizante em `Map`): `10/60s` em `/auth/`, `120/60s` no webhook do Asaas e
-  `300/60s` no restante de `/api/v1/`. *Ressalva:* o contador é por isolate do Workers,
-  ou seja, best-effort — não é um limite global; para um limite distribuído seria
-  preciso Durable Objects/KV (fora do escopo desta onda).
+  desconhecido (`403 ORIGEM_NAO_PERMITIDA`);   (4) **limite de requisições** por IP
+  (janela deslizante em `Map`): `10/60s` em `/auth/`, exceto `GET /auth/sessao`,
+  que usa `300/60s` para não consumir o limite de login durante verificações de sessão;
+  `120/60s` no webhook do Asaas e `300/60s` no restante de `/api/v1/`. *Ressalva:* o
+  contador é por isolate do Workers, ou seja, best-effort — não é um limite global; para
+  um limite distribuído seria preciso Durable Objects/KV (fora do escopo desta onda).
 - **B15 — Env ausente nos testes.** Os middlewares toleram `env` indefinido (optional
   chaining), permitindo que testes de rota chamem `app.request(...)` sem `env` (ex.: o
   teste de 404). Sem isso, `c.env.ENVIRONMENT` quebrava com 500.

@@ -83,6 +83,7 @@ export interface RegraLimite {
  * com o caminho vale). O acesso (auth) tem o limite mais apertado.
  */
 export const REGRAS_LIMITE: RegraLimite[] = [
+  { prefixo: '/api/v1/auth/sessao', janelaMs: 60_000, maximo: 300 },
   { prefixo: '/api/v1/auth/', janelaMs: 60_000, maximo: 10 },
   { prefixo: '/api/v1/assinaturas/webhook', janelaMs: 60_000, maximo: 120 },
   { prefixo: '/api/v1/', janelaMs: 60_000, maximo: 300 }

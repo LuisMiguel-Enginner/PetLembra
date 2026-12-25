@@ -101,6 +101,16 @@ describe('Proteção contra CSRF', () => {
 })
 
 describe('Limite de requisições', () => {
+  it('não deixa consultas de sessão consumirem o limite de login', async () => {
+    const app = createApp()
+    const headers = { 'cf-connecting-ip': '203.0.113.8' }
+
+    for (let i = 0; i < 11; i += 1) {
+      const res = await app.request('/api/v1/auth/sessao', { headers }, envBase)
+      expect(res.status).not.toBe(429)
+    }
+  })
+
   it('bloqueia o acesso após exceder o limite por IP', async () => {
     const app = createApp()
     const headers = { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.9' }

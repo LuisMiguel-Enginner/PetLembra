@@ -20,7 +20,10 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const rotaPublica = to.meta.publica === true || ROTAS_PUBLICAS.includes(to.path)
   const rotaAdmin = to.path === '/admin' || to.path.startsWith('/admin/')
 
-  if (!carregada.value) await carregar()
+  const precisaChecarSessao =
+    !rotaPublica || to.path === '/entrar' || to.path === '/cadastro'
+
+  if (precisaChecarSessao && !carregada.value) await carregar()
 
   const autenticado = estaLogado.value || ehAdmin.value
   const destinoInicial = ehAdmin.value ? '/admin' : '/'
