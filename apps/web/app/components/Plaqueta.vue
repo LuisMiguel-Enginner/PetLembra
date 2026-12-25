@@ -1,6 +1,16 @@
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, ref, useId, watch } from 'vue'
+import { computed, onUnmounted, ref, useId, watch } from 'vue'
+import RostoAnimal from '~/components/RostoAnimal.vue'
+import Selo from '~/components/ui/Selo.vue'
 
+/**
+ * Plaqueta da direção "Varal de coleiras": cada animal é uma medalha redonda
+ * pendurada numa coleira colorida. O rosto do bicho fica gravado na medalha, o
+ * anel em volta mostra o ciclo e, embaixo, fora da medalha, ficam o nome grande,
+ * o estado (sempre em texto, nunca só cor) e a data legível.
+ *
+ * Mesmas props de antes, mais `especie`.
+ */
 type Estado = 'em_dia' | 'chamar_hoje' | 'atrasado'
 type Tamanho = 'sm' | 'md' | 'lg'
 
@@ -12,10 +22,13 @@ const props = withDefaults(
     produto?: string
     dataContato?: string
     tamanho?: Tamanho
+    /** Quando vira verdadeiro, a medalha gira uma vez e fica menta (comprou). */
     animar?: boolean
-    /** Cor do corpo da plaqueta (identidade da loja). */
+    /** Espécie do animal; escolhe o rosto desenhado (ver RostoAnimal). */
+    especie?: string
+    /** Cor do corpo da medalha (identidade da loja). */
     corBase?: string
-    /** Cor do anel de ação (identidade da loja). */
+    /** Cor da coleira (identidade da loja). */
     corAcao?: string
   }>(),
   {
@@ -23,30 +36,38 @@ const props = withDefaults(
     progresso: 0,
     tamanho: 'md',
     animar: false,
-    corBase: '#12382b',
-    corAcao: '#c8f04b'
+    especie: '',
+    corBase: '#3d2fd1',
+    corAcao: '#ffc233'
   }
 )
 
-// Geometria do SVG (viewBox 0 0 200 240).
+// Geometria do SVG (viewBox 0 0 200 250).
 const CENTRO_X = 100
 const CENTRO_Y = 150
-const RAIO_ANEL = 66
-const ESPESSURA_ANEL = 10
+const RAIO_ANEL = 88
+const ESPESSURA_ANEL = 9
 const CIRCUNFERENCIA = 2 * Math.PI * RAIO_ANEL
 
-const idMask = useId()
-const maskId = `plq-mask-${idMask}`
+const idBase = useId()
+const nomeId = `plq-nome-${idBase}`
 
-/** Limita o progresso ao intervalo 0..1 e trata NaN/valores não finitos. */
 const progressoNormalizado = computed(() => {
   const valor = Number(props.progresso)
   if (!Number.isFinite(valor)) return 0
   return Math.min(1, Math.max(0, valor))
 })
 
-/** Quanto do anel ainda falta desenhar (circunferência × (1 − progresso)). */
-const deslocamentoAnel = computed(() => CIRCUNFERENCIA * (1 - progressoNormalizado.value))
+const offsetAnel = ref(CIRCUNFERENCIA * (1 - progressoNormalizado.value))
+watch(progressoNormalizado, (valor) => {
+  offsetAnel.value = CIRCUNFERENCIA * (1 - valor)
+})
+
+const CORES_ESTADO: Record<Estado, string> = {
+  em_dia: '#2fd4a0',
+  chamar_hoje: '#ffc233',
+  atrasado: '#ff6044'
+}
 
 const rotuloEstado = computed(() => {
   switch (props.estado) {
@@ -59,27 +80,41 @@ const rotuloEstado = computed(() => {
   }
 })
 
-const corAnel = computed(() => (props.estado === 'atrasado' ? '#a83c12' : props.corAcao))
+const corAnel = computed(() => (comprado.value ? '#2fd4a0' : CORES_ESTADO[props.estado]))
 
-const classePonto = computed(() => (props.estado === 'atrasado' ? 'bg-telha' : 'bg-lima'))
+/* ----- Contraste do rosto sobre a cor da loja ----- */
+function luminancia(hex: string): number {
+  const limpo = hex.replace('#', '')
+  const cheio =
+    limpo.length === 3
+      ? limpo
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : limpo
+  const r = parseInt(cheio.slice(0, 2), 16) / 255
+  const g = parseInt(cheio.slice(2, 4), 16) / 255
+  const b = parseInt(cheio.slice(4, 6), 16) / 255
+  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) return 0
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+const fundoClaro = computed(() => luminancia(props.corBase) > 0.6)
+const corRosto = computed(() => (fundoClaro.value ? '#1d1442' : '#f7f6fd'))
+const corDetalhe = computed(() => (fundoClaro.value ? '#f7f6fd' : '#1d1442'))
 
 const classeTamanho = computed(() => {
   switch (props.tamanho) {
     case 'sm':
-      return 'w-32'
+      return 'w-28'
     case 'lg':
-      return 'w-60'
+      return 'w-56'
     default:
-      return 'w-44'
+      return 'w-40'
   }
 })
 
-const rotuloAcessivel = computed(() =>
-  props.produto
-    ? `${props.nome}, ${props.produto} — ${rotuloEstado.value}`
-    : `${props.nome} — ${rotuloEstado.value}`
-)
-
+/* ----- Movimento: balança no toque/hover, gira uma vez ao comprar ----- */
 function prefereMovimentoReduzido(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
     return false
@@ -88,35 +123,21 @@ function prefereMovimentoReduzido(): boolean {
 }
 
 const reduzMovimento = ref(prefereMovimentoReduzido())
-const balancando = ref(false)
-
-// Offset exibido no anel; permite reiniciar a transição quando `animar` dispara.
-const offsetAnel = ref(deslocamentoAnel.value)
-watch(deslocamentoAnel, (valor) => {
-  offsetAnel.value = valor
-})
-
+const comprado = ref(false)
+const girando = ref(false)
 let temporizador: ReturnType<typeof setTimeout> | undefined
-
-async function reiniciarAnel() {
-  offsetAnel.value = CIRCUNFERENCIA
-  await nextTick()
-  offsetAnel.value = deslocamentoAnel.value
-}
 
 watch(
   () => props.animar,
   (novo, anterior) => {
     if (!novo || anterior) return
+    comprado.value = true
     if (prefereMovimentoReduzido()) return
-
-    balancando.value = true
-    void reiniciarAnel()
-
+    girando.value = true
     if (temporizador) clearTimeout(temporizador)
     temporizador = setTimeout(() => {
-      balancando.value = false
-    }, 600)
+      girando.value = false
+    }, 700)
   }
 )
 
@@ -131,50 +152,51 @@ const estiloAnel = computed(() => ({
 
 <template>
   <figure
-    class="inline-flex flex-col items-center"
-    :class="[classeTamanho, { 'animate-balancar': balancando }]"
+    class="group inline-flex flex-col items-center"
+    :class="classeTamanho"
     :data-progresso="progressoNormalizado"
   >
     <svg
-      class="h-auto w-full"
-      viewBox="0 0 200 240"
-      role="img"
-      :aria-label="rotuloAcessivel"
+      class="h-auto w-full origin-center"
+      :class="
+        girando
+          ? 'animate-girar'
+          : 'group-hover:animate-balancar group-focus-within:animate-balancar active:animate-balancar'
+      "
+      viewBox="0 0 200 250"
+      aria-hidden="true"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <defs>
-        <mask :id="maskId" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="240">
-          <rect x="4" y="4" width="192" height="232" rx="54" fill="#ffffff" />
-          <circle cx="100" cy="46" r="13" fill="#000000" />
-        </mask>
-      </defs>
-
-      <!-- Corpo da plaqueta: retângulo arredondado com furo no topo. -->
+      <!-- Coleira colorida, com a argola que prende a medalha. -->
       <rect
-        x="4"
-        y="4"
-        width="192"
-        height="232"
-        rx="54"
-        :fill="corBase"
-        :mask="`url(#${maskId})`"
+        x="46"
+        y="10"
+        width="108"
+        height="24"
+        rx="12"
+        :fill="corAcao"
+        stroke="#1d1442"
+        stroke-width="3"
       />
+      <circle cx="100" cy="46" r="11" fill="none" stroke="#1d1442" stroke-width="4" />
+      <circle cx="100" cy="46" r="4" fill="#1d1442" />
 
-      <!-- Medalhão interno onde fica gravado o nome. -->
-      <circle :cx="CENTRO_X" :cy="CENTRO_Y" r="74" fill="#f1f4ee" />
+      <!-- Medalha redonda com o rosto gravado. -->
+      <circle cx="100" cy="150" r="76" :fill="corBase" stroke="#1d1442" stroke-width="4" />
+      <g transform="translate(67 117) scale(0.66)">
+        <RostoAnimal :especie="especie" :cor="corRosto" :detalhe="corDetalhe" />
+      </g>
 
-      <!-- Trilho do anel de ciclo. -->
+      <!-- Anel do ciclo: trilho discreto + preenchimento pelo progresso. -->
       <circle
         :cx="CENTRO_X"
         :cy="CENTRO_Y"
         :r="RAIO_ANEL"
         fill="none"
-        :stroke="corBase"
-        stroke-opacity="0.15"
+        stroke="#1d1442"
+        stroke-opacity="0.18"
         :stroke-width="ESPESSURA_ANEL"
       />
-
-      <!-- Preenchimento do anel conforme o progresso do ciclo. -->
       <circle
         :cx="CENTRO_X"
         :cy="CENTRO_Y"
@@ -188,45 +210,15 @@ const estiloAnel = computed(() => ({
         :transform="`rotate(-90 ${CENTRO_X} ${CENTRO_Y})`"
         :style="estiloAnel"
       />
-
-      <!-- Nome do animal gravado. -->
-      <text
-        :x="CENTRO_X"
-        :y="CENTRO_Y - 8"
-        text-anchor="middle"
-        dominant-baseline="central"
-        fill="#12261e"
-        class="font-titulo"
-        font-size="30"
-        font-weight="700"
-      >
-        {{ nome }}
-      </text>
-
-      <!-- Linha secundária discreta com o produto. -->
-      <text
-        v-if="produto"
-        :x="CENTRO_X"
-        :y="CENTRO_Y + 26"
-        text-anchor="middle"
-        dominant-baseline="central"
-        fill="#12261e"
-        fill-opacity="0.7"
-        class="font-texto"
-        font-size="13"
-      >
-        {{ produto }}
-      </text>
     </svg>
 
-    <figcaption class="mt-3 flex flex-col items-center gap-1 text-center">
-      <span
-        class="inline-flex items-center gap-2 rounded-pilula bg-nevoa px-3 py-1 font-texto text-sm font-medium text-tinta"
-      >
-        <span class="inline-block h-2 w-2 rounded-full" :class="classePonto" aria-hidden="true" />
-        {{ rotuloEstado }}
+    <figcaption class="mt-2 flex flex-col items-center gap-1 text-center">
+      <span :id="nomeId" class="font-titulo text-lg font-bold leading-tight text-tinta sm:text-xl">
+        {{ nome }}
       </span>
-      <span v-if="dataContato" class="font-texto text-xs text-tinta/60">
+      <span v-if="produto" class="font-texto text-xs text-tinta/60">{{ produto }}</span>
+      <Selo :estado="estado" :texto="rotuloEstado" />
+      <span v-if="dataContato" class="font-texto text-xs font-semibold text-tinta">
         {{ dataContato }}
       </span>
     </figcaption>

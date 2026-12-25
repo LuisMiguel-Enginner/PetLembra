@@ -60,7 +60,13 @@ function aoClicarFundo() {
   emit('fechar')
 }
 
+/** `document` só existe no navegador; no SSR os efeitos de foco/listener são ignorados. */
+function temDom(): boolean {
+  return typeof document !== 'undefined'
+}
+
 function ativar() {
+  if (!temDom()) return
   elementoAnterior = (document.activeElement as HTMLElement | null) ?? null
   document.addEventListener('keydown', aoTeclar)
   nextTick(() => {
@@ -69,6 +75,7 @@ function ativar() {
 }
 
 function desativar() {
+  if (!temDom()) return
   document.removeEventListener('keydown', aoTeclar)
   if (elementoAnterior && typeof elementoAnterior.focus === 'function') {
     elementoAnterior.focus()
@@ -86,6 +93,7 @@ watch(
 )
 
 onBeforeUnmount(() => {
+  if (!temDom()) return
   document.removeEventListener('keydown', aoTeclar)
 })
 </script>

@@ -20,17 +20,18 @@ const textos: Record<Estado, string> = {
   neutro: '—'
 }
 
+// Estado sempre com cor + texto; sobre coral, gema e menta o texto é tinta.
 const variantes: Record<Estado, string> = {
-  em_dia: 'bg-verde text-nevoa',
-  chamar_hoje: 'bg-lima text-tinta',
-  atrasado: 'bg-telha text-nevoa',
-  neutro: 'border border-tinta/30 text-tinta'
+  em_dia: 'bg-menta text-tinta',
+  chamar_hoje: 'bg-gema text-tinta',
+  atrasado: 'bg-coral text-tinta',
+  neutro: 'bg-transparent text-tinta'
 }
 
 const rotulo = computed(() => props.texto ?? textos[props.estado])
 
 const classes = computed(() => [
-  'inline-flex items-center gap-1.5 rounded-pilula px-2.5 py-1 font-texto text-xs font-medium',
+  'inline-flex items-center gap-1.5 rounded-pilula border-2 border-tinta px-2.5 py-1 font-texto text-xs font-bold',
   variantes[props.estado]
 ])
 </script>

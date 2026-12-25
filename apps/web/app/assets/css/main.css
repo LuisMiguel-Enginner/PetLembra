@@ -4,11 +4,12 @@
 
 @layer base {
   :root {
-    --plq-verde: #12382b;
-    --plq-lima: #c8f04b;
-    --plq-nevoa: #f1f4ee;
-    --plq-tinta: #12261e;
-    --plq-telha: #a83c12;
+    --plq-tinta: #1d1442;
+    --plq-indigo: #3d2fd1;
+    --plq-coral: #ff6044;
+    --plq-gema: #ffc233;
+    --plq-menta: #2fd4a0;
+    --plq-giz: #f7f6fd;
   }
 
   html {
@@ -16,7 +17,7 @@
   }
 
   body {
-    @apply bg-nevoa text-tinta font-texto antialiased;
+    @apply bg-giz text-tinta font-texto antialiased;
   }
 
   h1,
@@ -26,7 +27,19 @@
   }
 
   :focus-visible {
-    outline: 2px solid theme('colors.verde');
+    outline: 2px solid theme('colors.tinta');
     outline-offset: 2px;
+  }
+
+  /* Nada se move sozinho; quem pede movimento reduzido não recebe animação. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }

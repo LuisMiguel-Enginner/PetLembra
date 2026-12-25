@@ -47,14 +47,30 @@ describe('Plaqueta', () => {
     expect(wrapper.text()).toContain('Atrasado')
   })
 
-  it('renderiza o SVG da plaqueta', () => {
+  it('renderiza o SVG da medalha pendurada na coleira', () => {
     const wrapper = mount(Plaqueta, { props: { nome: 'Thor' } })
     expect(wrapper.find('svg').exists()).toBe(true)
+    // O rosto do bicho fica gravado dentro da medalha.
+    expect(wrapper.find('[data-rosto]').exists()).toBe(true)
   })
 
-  it('aplica a classe de animação quando animar passa a verdadeiro', async () => {
+  it('mostra a data de contato de forma legível quando informada', () => {
+    const wrapper = mount(Plaqueta, {
+      props: { nome: 'Thor', dataContato: '12/03/2026' }
+    })
+    expect(wrapper.text()).toContain('12/03/2026')
+  })
+
+  it('escolhe o rosto pela espécie recebida', () => {
+    const wrapper = mount(Plaqueta, { props: { nome: 'Thor', especie: 'Cão' } })
+    expect(wrapper.find('[data-rosto]').attributes('data-rosto')).toBe('cachorro')
+  })
+
+  it('oferece balanço no hover/foco e gira uma vez ao comprar', async () => {
     const wrapper = mount(Plaqueta, { props: { nome: 'Thor', animar: false } })
-    expect(wrapper.classes()).not.toContain('animate-balancar')
+    const svg = wrapper.find('svg')
+    expect(svg.classes().join(' ')).toContain('group-hover:animate-balancar')
+    expect(svg.classes()).not.toContain('animate-girar')
 
     await wrapper.setProps({ animar: true })
     await nextTick()
@@ -62,9 +78,9 @@ describe('Plaqueta', () => {
     if (movimentoReduzido()) {
       // Ambiente com prefers-reduced-motion: não deve animar nem quebrar.
       expect(wrapper.find('svg').exists()).toBe(true)
-      expect(wrapper.classes()).not.toContain('animate-balancar')
+      expect(wrapper.find('svg').classes()).not.toContain('animate-girar')
     } else {
-      expect(wrapper.classes()).toContain('animate-balancar')
+      expect(wrapper.find('svg').classes()).toContain('animate-girar')
     }
   })
 })

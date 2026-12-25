@@ -50,7 +50,7 @@ function aoDigitar(evento: Event) {
   <div class="flex flex-col gap-1.5">
     <label :for="campoId" class="font-texto text-sm font-medium text-tinta">
       {{ rotulo }}
-      <span v-if="obrigatorio" class="text-telha" aria-hidden="true">*</span>
+      <span v-if="obrigatorio" class="text-coral" aria-hidden="true">*</span>
     </label>
 
     <input
@@ -64,8 +64,8 @@ function aoDigitar(evento: Event) {
       :required="obrigatorio"
       :aria-invalid="erro ? 'true' : undefined"
       :aria-describedby="descritoPor"
-      class="min-h-[44px] rounded-plaqueta border bg-white px-3 py-2 font-texto text-tinta placeholder:text-tinta/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde disabled:cursor-not-allowed disabled:opacity-60"
-      :class="erro ? 'border-telha' : 'border-tinta/20'"
+      class="min-h-[44px] rounded-plaqueta border-2 bg-giz px-3 py-2 font-texto text-tinta placeholder:text-tinta/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo disabled:cursor-not-allowed disabled:opacity-60"
+      :class="erro ? 'border-coral' : 'border-tinta/30'"
       @input="aoDigitar"
     />
 
@@ -73,7 +73,7 @@ function aoDigitar(evento: Event) {
       {{ ajuda }}
     </p>
 
-    <p v-if="erro" :id="erroId" class="text-sm text-telha">
+    <p v-if="erro" :id="erroId" class="text-sm font-semibold text-coral">
       {{ erro }}
     </p>
 

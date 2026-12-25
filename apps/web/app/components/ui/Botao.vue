@@ -20,19 +20,24 @@ const props = withDefaults(
   }
 )
 
+// Blocos de cor cheia com borda de 2px em tinta; o relevo é a sombra sólida.
 const variantes: Record<Variante, string> = {
-  primario: 'bg-verde text-nevoa hover:bg-verde/90',
-  secundario: 'bg-lima text-tinta hover:bg-lima/90',
-  fantasma: 'border border-verde/40 bg-transparent text-verde hover:border-verde',
-  perigo: 'bg-telha text-nevoa hover:bg-telha/90'
+  primario: 'bg-indigo text-giz hover:brightness-110 shadow-solida',
+  secundario: 'bg-gema text-tinta hover:brightness-95 shadow-solida',
+  perigo: 'bg-coral text-tinta hover:brightness-95 shadow-solida',
+  fantasma: 'bg-transparent text-tinta hover:bg-tinta/5'
 }
 
 const bloqueado = computed(() => props.desabilitado || props.carregando)
 
 const classes = computed(() => [
-  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-pilula px-5 py-2 font-texto text-sm font-medium transition-colors',
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde focus-visible:ring-offset-2 focus-visible:ring-offset-nevoa',
+  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-pilula border-2 border-tinta px-5 py-2',
+  'font-texto text-sm font-semibold transition-[transform,box-shadow,background-color,filter]',
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tinta focus-visible:ring-offset-2 focus-visible:ring-offset-giz',
   variantes[props.variante],
+  props.variante !== 'fantasma' && !bloqueado.value
+    ? 'active:translate-x-[2px] active:translate-y-[2px] active:shadow-solida-sm'
+    : '',
   props.larguraTotal ? 'w-full' : '',
   bloqueado.value ? 'cursor-not-allowed opacity-60' : ''
 ])

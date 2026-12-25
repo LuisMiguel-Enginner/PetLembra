@@ -13,11 +13,12 @@ const props = withDefaults(
   }
 )
 
+// Blocos de cor cheia com borda de 2px em tinta; sem sombra (só botões e medalhas).
 const variantes: Record<Tipo, string> = {
-  info: 'border-tinta/20 bg-white text-tinta',
-  sucesso: 'border-verde/30 bg-verde/5 text-verde',
-  atencao: 'border-lima bg-lima/20 text-tinta',
-  erro: 'border-telha/40 bg-telha/5 text-telha'
+  info: 'border-tinta bg-giz text-tinta',
+  sucesso: 'border-tinta bg-menta text-tinta',
+  atencao: 'border-tinta bg-gema text-tinta',
+  erro: 'border-tinta bg-coral text-tinta'
 }
 
 const papel = computed(() =>
@@ -28,7 +29,7 @@ const papel = computed(() =>
 <template>
   <div
     :role="papel"
-    class="flex items-start gap-3 rounded-plaqueta border p-3 font-texto text-sm shadow-plq"
+    class="flex items-start gap-3 rounded-plaqueta border-2 p-3 font-texto text-sm font-medium"
     :class="variantes[tipo]"
   >
     <svg
