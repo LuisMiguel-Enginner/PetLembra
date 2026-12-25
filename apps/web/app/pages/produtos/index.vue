@@ -181,8 +181,15 @@ async function alternarAtivo(produto: Produto) {
           :erro="erros.duracaoDias"
         />
 
-        <label v-if="editandoId" class="flex items-center gap-2 font-texto text-sm text-tinta">
-          <input v-model="form.ativo" type="checkbox" class="h-4 w-4" />
+        <label
+          v-if="editandoId"
+          class="flex min-h-[44px] items-center gap-2 font-texto text-sm text-tinta"
+        >
+          <input
+            v-model="form.ativo"
+            type="checkbox"
+            class="h-5 w-5 shrink-0 rounded border-tinta/30 text-verde focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
+          />
           <span>Produto ativo</span>
         </label>
       </form>

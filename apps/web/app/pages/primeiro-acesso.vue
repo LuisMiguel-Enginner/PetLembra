@@ -126,7 +126,7 @@ function concluir() {
 <template>
   <div class="flex flex-col gap-6">
     <header>
-      <p class="font-texto text-xs uppercase tracking-wide text-tinta/50">
+      <p class="font-texto text-xs uppercase tracking-wide text-tinta/70">
         Primeiro acesso — passo {{ passo }} de {{ TOTAL_PASSOS }}
       </p>
       <h1 class="font-titulo text-3xl font-bold tracking-tight">{{ tituloAtual }}</h1>
@@ -142,7 +142,7 @@ function concluir() {
             ? 'bg-verde text-nevoa'
             : indice + 1 < passo
               ? 'bg-lima text-tinta'
-              : 'bg-tinta/5 text-tinta/50'
+              : 'bg-tinta/5 text-tinta/70'
         "
       >
         <span aria-hidden="true">{{ indice + 1 }}</span>
@@ -182,7 +182,7 @@ function concluir() {
         <div class="flex flex-col gap-1.5">
           <label for="logo" class="font-texto text-sm font-medium text-tinta">
             Logo da loja
-            <span class="text-tinta/50">(opcional)</span>
+            <span class="text-tinta/70">(opcional)</span>
           </label>
           <input
             id="logo"
@@ -205,7 +205,7 @@ function concluir() {
               id="cor-base"
               v-model="corBase"
               type="color"
-              class="h-11 w-full rounded-plaqueta border border-tinta/20 bg-white p-1"
+              class="h-11 w-full rounded-plaqueta border border-tinta/20 bg-white p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
             />
           </div>
           <div class="flex flex-col gap-1.5">
@@ -216,7 +216,7 @@ function concluir() {
               id="cor-acao"
               v-model="corAcao"
               type="color"
-              class="h-11 w-full rounded-plaqueta border border-tinta/20 bg-white p-1"
+              class="h-11 w-full rounded-plaqueta border border-tinta/20 bg-white p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
             />
           </div>
         </div>
@@ -228,7 +228,7 @@ function concluir() {
       </div>
 
       <div class="flex flex-col items-center gap-4 rounded-plaqueta bg-white p-5 shadow-plq">
-        <p class="font-texto text-xs uppercase tracking-wide text-tinta/50">Prévia ao vivo</p>
+        <p class="font-texto text-xs uppercase tracking-wide text-tinta/70">Prévia ao vivo</p>
         <img
           v-if="previaLogo"
           :src="previaLogo"

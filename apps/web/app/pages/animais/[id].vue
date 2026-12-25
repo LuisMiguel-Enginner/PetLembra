@@ -26,7 +26,11 @@ const {
   error,
   refresh
 } = await useAsyncData(`animal-${id}`, () => api.buscarAnimal(id))
-const { data: produtos } = await useAsyncData(`produtos-ficha-${id}`, () => api.listarProdutos())
+const {
+  data: produtos,
+  pending: carregandoProdutos,
+  error: erroProdutos
+} = await useAsyncData(`produtos-ficha-${id}`, () => api.listarProdutos())
 
 const animal = computed(() => ficha.value?.animal ?? null)
 const tutor = computed(() => ficha.value?.tutor ?? null)
@@ -251,8 +255,18 @@ async function confirmarCompra() {
       <Aviso v-if="erroReg" tipo="erro" class="mb-3">{{ erroReg }}</Aviso>
 
       <template v-if="etapa === 1">
+        <p v-if="carregandoProdutos" class="font-texto text-sm text-tinta/60">
+          Carregando produtos…
+        </p>
         <Aviso
-          v-if="produtosAtivos.length === 0"
+          v-else-if="erroProdutos"
+          tipo="erro"
+          titulo="Não foi possível carregar os produtos"
+        >
+          {{ erroProdutos.message }}
+        </Aviso>
+        <Aviso
+          v-else-if="produtosAtivos.length === 0"
           tipo="info"
           titulo="Nenhum produto ativo"
         >

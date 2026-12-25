@@ -116,7 +116,63 @@ Cada item traz o contexto, a decisão tomada e o que ainda precisa de confirmaç
 - **Valores dos planos.** `VALOR_PLANOS` (essencial R$ 49, pro R$ 99) segue
   provisório, como no documento mestre; confirmar antes da publicação.
 
+## Onda 5 — revisão e publicação
+
+- **B15 — Segurança aplicada na borda (middlewares).** Em `apps/api/src/lib/seguranca.ts`:
+  (1) `cabecalhosSeguranca` aplica `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`,
+  `Cache-Control: no-store` e HSTS **somente** quando `ENVIRONMENT=production`;
+  (2) `corsRestrito` libera credenciais apenas para `APP_URL` (responde `Vary: Origin` e
+  `OPTIONS` → 204); (3) `protecaoCsrf` recusa escrita (método não seguro) com `Origin`
+  desconhecido (`403 ORIGEM_NAO_PERMITIDA`); (4) **limite de requisições** por IP
+  (janela deslizante em `Map`): `10/60s` em `/auth/`, `120/60s` no webhook do Asaas e
+  `300/60s` no restante de `/api/v1/`. *Ressalva:* o contador é por isolate do Workers,
+  ou seja, best-effort — não é um limite global; para um limite distribuído seria
+  preciso Durable Objects/KV (fora do escopo desta onda).
+- **B15 — Env ausente nos testes.** Os middlewares toleram `env` indefinido (optional
+  chaining), permitindo que testes de rota chamem `app.request(...)` sem `env` (ex.: o
+  teste de 404). Sem isso, `c.env.ENVIRONMENT` quebrava com 500.
+- **B16 — OpenAPI.** `GET /api/v1/openapi.json` (e a rota irmã) servem o documento
+  `3.1.0` gerado em `apps/api/src/openapi.ts`, com os caminhos principais e o schema do
+  cookie `petlembra_sessao`. Há teste garantindo que o documento responde e lista
+  `/auth/login` e `/plataforma/lojas`.
+- **B16 — CI/CD (GitHub Actions).** `.github/workflows/ci.yml` roda `pnpm lint`,
+  `pnpm typecheck` e `pnpm test` em push na `main` e em pull requests (Node 20, pnpm
+  9.15.9, cache). `.github/workflows/deploy.yml` dispara via `workflow_run` do CI e só
+  publica quando `conclusion == 'success'` (deploy só com CI verde): aplica
+  `db:migrate:remote`, faz `wrangler deploy --env production` da API e
+  `wrangler pages deploy` do build Nuxt (`NITRO_PRESET=cloudflare-pages`). Os secrets
+  usados são `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID`.
+- **B16 — Backup e restauração do D1 testada.** `apps/api/scripts/d1.mjs`
+  (`pnpm --filter @petlembra/api db:backup` / `db:restore`) encapsula
+  `wrangler d1 export` e `wrangler d1 execute --file`. Na restauração, o SQL é tornado
+  idempotente (`CREATE TABLE IF NOT EXISTS`, `CREATE ... INDEX IF NOT EXISTS`,
+  `INSERT OR IGNORE INTO`) num arquivo temporário, porque o `wrangler d1 execute` cria a
+  tabela `d1_migrations` antes de rodar o arquivo. Validado de ponta a ponta: apagando o
+  estado local do D1 e restaurando um backup, as contagens voltaram corretas
+  (`lojas=2, usuarios=3, animais=5, eventos=8`), o histórico `0001`–`0005` reapareceu e
+  `db:migrate:local` respondeu "No migrations to apply!". Backups (`backup/`, `*.sql.bak`)
+  estão no `.gitignore` por conterem dados reais.
+- **F16 — Qualidade visual e acessibilidade.** Revisão por tela com foco em estados
+  (vazio/carregando/erro), foco visível, alvos de toque e contraste. Correções:
+  estados de carregamento/erro em Configurações (modelos, equipe, convites), Tutores
+  (expansão de animais), Contato (fila e histórico) e ficha do animal (produtos);
+  `focus-visible` em links de navegação (login/cadastro, bem-vindo, "esqueci a senha",
+  logo) e em `input[type=color]`; checkboxes padronizados em `h-5 w-5` com anel de foco e
+  rótulo com alvo mínimo de 44px; legendas `text-tinta/50` elevadas para `/70` (contraste
+  AA sobre branco); `<main>` como landmark no layout de autenticação; `<h2>` na seção de
+  resultado dos Relatórios; ajuste da régua de 7 dias (`gap`/`px`/tamanho de texto) para
+  não estourar em 360px; campo de busca de Tutores sem largura mínima fixa.
+- **F16 — Painel lateral de Produtos.** Mantido o `Modal` compartilhado (tela cheia no
+  celular) em vez do "painel lateral fixo no computador" do documento mestre (decisão
+  herdada da Onda 3); revisado quanto a foco e estados.
+
 ## A confirmar nas próximas ondas
 
 - **Onda 4 (B13):** conferir a documentação oficial atual do Asaas (campos de webhook,
   valores de status) antes de implementar.
+- **Antes do deploy (B16):** substituir o `database_id` placeholder do D1 em
+  `wrangler.toml` pelo ID real, criar o R2 bucket e definir os secrets
+  (`JWT_SECRET`, `ASAAS_*`, `CLOUDFLARE_*`, `NUXT_PUBLIC_WHATSAPP_CONTATO`).
+- **`vue-tsc`:** reavaliar o aviso `[Vue] Load plugin failed: vue-router/volar/sfc-route-blocks`
+  (descompasso de versão entre `vue-tsc` e `vue-router`); não é fatal.

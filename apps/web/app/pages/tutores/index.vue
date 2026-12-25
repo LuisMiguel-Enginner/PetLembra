@@ -35,6 +35,7 @@ function buscar() {
 const abertos = ref<Record<string, boolean>>({})
 const animais = ref<Record<string, Animal[]>>({})
 const carregandoAnimais = ref<Record<string, boolean>>({})
+const erroAnimais = ref<Record<string, string>>({})
 
 async function recarregarAnimais(tutorId: string) {
   animais.value[tutorId] = await api.listarAnimais({ tutorId })
@@ -45,8 +46,12 @@ async function alternarAnimais(tutor: Tutor) {
   abertos.value[tutor.id] = !aberto
   if (!aberto && !animais.value[tutor.id]) {
     carregandoAnimais.value[tutor.id] = true
+    erroAnimais.value[tutor.id] = ''
     try {
       await recarregarAnimais(tutor.id)
+    } catch (erro) {
+      erroAnimais.value[tutor.id] =
+        erro instanceof ErroApi ? erro.message : 'Não foi possível carregar os animais.'
     } finally {
       carregandoAnimais.value[tutor.id] = false
     }
@@ -167,7 +172,7 @@ async function salvarAnimal() {
     </header>
 
     <form class="flex flex-wrap items-end gap-2" @submit.prevent="buscar">
-      <div class="min-w-[220px] flex-1">
+      <div class="min-w-0 flex-1">
         <Campo
           v-model="termo"
           rotulo="Buscar por nome ou telefone"
@@ -211,6 +216,9 @@ async function salvarAnimal() {
           <p v-if="carregandoAnimais[tutor.id]" class="font-texto text-sm text-tinta/60">
             Carregando animais…
           </p>
+          <Aviso v-else-if="erroAnimais[tutor.id]" tipo="erro" titulo="Não foi possível carregar os animais">
+            {{ erroAnimais[tutor.id] }}
+          </Aviso>
           <ul v-else-if="(animais[tutor.id] ?? []).length > 0" class="flex flex-col gap-1.5">
             <li v-for="animal in animais[tutor.id]" :key="animal.id">
               <NuxtLink
@@ -288,8 +296,12 @@ async function salvarAnimal() {
           autocomplete="email"
           :erro="errosTutor.email"
         />
-        <label class="flex items-start gap-2 font-texto text-sm text-tinta">
-          <input v-model="formTutor.consentimento" type="checkbox" class="mt-0.5 h-4 w-4" />
+        <label class="flex min-h-[44px] items-start gap-2 font-texto text-sm text-tinta">
+          <input
+            v-model="formTutor.consentimento"
+            type="checkbox"
+            class="mt-1 h-5 w-5 shrink-0 rounded border-tinta/30 text-verde focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
+          />
           <span>O cliente autoriza receber o aviso de recompra (LGPD).</span>
         </label>
       </form>

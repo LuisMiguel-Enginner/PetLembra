@@ -101,7 +101,12 @@ async function aoEscolherLogo(evento: Event) {
 }
 
 /* ----- Modelos de mensagem ----- */
-const { data: modelos, refresh: recarregarModelos } = await useAsyncData('modelos', () =>
+const {
+  data: modelos,
+  pending: carregandoModelos,
+  error: erroModelos,
+  refresh: recarregarModelos
+} = await useAsyncData('modelos', () =>
   ehDono.value ? api.listarModelos() : Promise.resolve([] as ModeloMensagem[])
 )
 
@@ -146,12 +151,17 @@ async function salvarModelo() {
 }
 
 /* ----- Equipe e convites ----- */
-const { data: equipe } = await useAsyncData('equipe', () =>
-  ehDono.value ? api.listarEquipe() : Promise.resolve([])
-)
-const { data: convites, refresh: recarregarConvites } = await useAsyncData('convites', () =>
-  ehDono.value ? api.listarConvites() : Promise.resolve([])
-)
+const {
+  data: equipe,
+  pending: carregandoEquipe,
+  error: erroEquipe
+} = await useAsyncData('equipe', () => (ehDono.value ? api.listarEquipe() : Promise.resolve([])))
+const {
+  data: convites,
+  pending: carregandoConvites,
+  error: erroConvites,
+  refresh: recarregarConvites
+} = await useAsyncData('convites', () => (ehDono.value ? api.listarConvites() : Promise.resolve([])))
 
 const conviteAberto = ref(false)
 const salvandoConvite = ref(false)
@@ -237,7 +247,7 @@ async function salvarConvite() {
                 id="cor-base"
                 v-model="formLoja.corBase"
                 type="color"
-                class="h-11 w-full rounded-plaqueta border border-tinta/20 bg-white px-1"
+                class="h-11 w-full rounded-plaqueta border border-tinta/20 bg-white px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
               />
             </div>
             <div class="flex flex-col gap-1.5">
@@ -246,7 +256,7 @@ async function salvarConvite() {
                 id="cor-acao"
                 v-model="formLoja.corAcao"
                 type="color"
-                class="h-11 w-full rounded-plaqueta border border-tinta/20 bg-white px-1"
+                class="h-11 w-full rounded-plaqueta border border-tinta/20 bg-white px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
               />
             </div>
           </div>
@@ -290,7 +300,18 @@ async function salvarConvite() {
           <Botao variante="fantasma" @click="abrirNovoModelo">Novo modelo</Botao>
         </div>
 
-        <p v-if="(modelos ?? []).length === 0" class="mt-3 font-texto text-sm text-tinta/60">
+        <p v-if="carregandoModelos" class="mt-3 font-texto text-sm text-tinta/60">
+          Carregando modelos…
+        </p>
+        <Aviso
+          v-else-if="erroModelos"
+          tipo="erro"
+          titulo="Não foi possível carregar os modelos"
+          class="mt-3"
+        >
+          {{ erroModelos.message }}
+        </Aviso>
+        <p v-else-if="(modelos ?? []).length === 0" class="mt-3 font-texto text-sm text-tinta/60">
           Nenhum modelo cadastrado ainda.
         </p>
         <ul v-else class="mt-3 flex flex-col gap-2">
@@ -315,7 +336,21 @@ async function salvarConvite() {
           <Botao variante="fantasma" @click="abrirNovoConvite">Convidar</Botao>
         </div>
 
-        <ul class="mt-3 flex flex-col gap-2">
+        <p v-if="carregandoEquipe" class="mt-3 font-texto text-sm text-tinta/60">
+          Carregando equipe…
+        </p>
+        <Aviso
+          v-else-if="erroEquipe"
+          tipo="erro"
+          titulo="Não foi possível carregar a equipe"
+          class="mt-3"
+        >
+          {{ erroEquipe.message }}
+        </Aviso>
+        <p v-else-if="(equipe ?? []).length === 0" class="mt-3 font-texto text-sm text-tinta/60">
+          Nenhum membro além de você.
+        </p>
+        <ul v-else class="mt-3 flex flex-col gap-2">
           <li
             v-for="membro in equipe"
             :key="membro.id"
@@ -329,9 +364,18 @@ async function salvarConvite() {
           </li>
         </ul>
 
-        <div v-if="(convites ?? []).length > 0" class="mt-4 border-t border-tinta/10 pt-3">
+        <div
+          v-if="carregandoConvites || erroConvites || (convites ?? []).length > 0"
+          class="mt-4 border-t border-tinta/10 pt-3"
+        >
           <h3 class="font-titulo text-base font-semibold">Convites pendentes</h3>
-          <ul class="mt-2 flex flex-col gap-1.5">
+          <p v-if="carregandoConvites" class="mt-2 font-texto text-sm text-tinta/60">
+            Carregando convites…
+          </p>
+          <Aviso v-else-if="erroConvites" tipo="erro" class="mt-2">
+            {{ erroConvites.message }}
+          </Aviso>
+          <ul v-else class="mt-2 flex flex-col gap-1.5">
             <li
               v-for="convite in convites"
               :key="convite.id"
@@ -374,8 +418,12 @@ async function salvarConvite() {
           />
           <p v-if="errosModelo.corpo" class="text-sm text-telha">{{ errosModelo.corpo }}</p>
         </div>
-        <label class="flex items-start gap-2 font-texto text-sm text-tinta">
-          <input v-model="formModelo.padrao" type="checkbox" class="mt-0.5 h-4 w-4" />
+        <label class="flex min-h-[44px] items-start gap-2 font-texto text-sm text-tinta">
+          <input
+            v-model="formModelo.padrao"
+            type="checkbox"
+            class="mt-1 h-5 w-5 shrink-0 rounded border-tinta/30 text-verde focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
+          />
           <span>Usar como modelo padrão da loja.</span>
         </label>
       </form>

@@ -81,16 +81,25 @@ async function enviar() {
     </form>
 
     <div class="flex flex-col gap-2 font-texto text-sm text-tinta/70">
-      <NuxtLink to="/recuperar-senha" class="text-verde underline-offset-2 hover:underline">
+      <NuxtLink
+        to="/recuperar-senha"
+        class="w-fit rounded-sm text-verde underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
+      >
         Esqueci minha senha
       </NuxtLink>
       <p>
         Ainda não tem conta?
-        <NuxtLink to="/cadastro" class="font-medium text-verde underline-offset-2 hover:underline">
+        <NuxtLink
+          to="/cadastro"
+          class="rounded-sm font-medium text-verde underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
+        >
           Criar loja
         </NuxtLink>
       </p>
-      <NuxtLink to="/bem-vindo" class="text-verde underline-offset-2 hover:underline">
+      <NuxtLink
+        to="/bem-vindo"
+        class="w-fit rounded-sm text-verde underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
+      >
         Conheça o PetLembra
       </NuxtLink>
     </div>

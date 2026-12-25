@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:migrate:local": "wrangler d1 migrations apply petlembra --local",
-    "db:migrate:remote": "wrangler d1 migrations apply petlembra --remote"
+    "db:migrate:remote": "wrangler d1 migrations apply petlembra --remote",
+    "db:backup": "node scripts/d1.mjs backup",
+    "db:restore": "node scripts/d1.mjs restore"
   },
   "dependencies": {
     "@petlembra/shared": "workspace:*",

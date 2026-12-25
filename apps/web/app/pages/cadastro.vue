@@ -107,12 +107,12 @@ async function enviar() {
       />
 
       <div class="flex flex-col gap-1.5">
-        <label class="flex items-start gap-2 font-texto text-sm text-tinta">
+        <label class="flex min-h-[44px] items-start gap-2 font-texto text-sm text-tinta">
           <input
             v-model="consentimento"
             type="checkbox"
             :disabled="enviando"
-            class="mt-0.5 h-5 w-5 shrink-0 rounded border-tinta/30 text-verde focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde disabled:cursor-not-allowed disabled:opacity-60"
+            class="mt-1 h-5 w-5 shrink-0 rounded border-tinta/30 text-verde focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde disabled:cursor-not-allowed disabled:opacity-60"
           />
           <span>
             Concordo em guardar os dados de contato dos clientes com a finalidade de avisar sobre a
@@ -127,7 +127,10 @@ async function enviar() {
 
     <p class="font-texto text-sm text-tinta/70">
       Já tem conta?
-      <NuxtLink to="/entrar" class="font-medium text-verde underline-offset-2 hover:underline">
+      <NuxtLink
+        to="/entrar"
+        class="rounded-sm font-medium text-verde underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
+      >
         Entrar
       </NuxtLink>
     </p>

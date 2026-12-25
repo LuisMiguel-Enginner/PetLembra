@@ -68,12 +68,12 @@ function voltarParaHoje() {
         </p>
       </div>
 
-      <div class="mt-3 grid grid-cols-7 gap-1.5">
+      <div class="mt-3 grid grid-cols-7 gap-1">
         <button
           v-for="dia in dias"
           :key="dia.data"
           type="button"
-          class="flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-plaqueta border px-1 py-2 font-texto transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
+          class="flex min-w-0 min-h-[64px] flex-col items-center justify-center gap-1 rounded-plaqueta border px-0.5 py-2 font-texto transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde sm:px-1"
           :class="
             dia.data === dataSelecionada
               ? 'border-verde bg-verde text-nevoa'
@@ -82,7 +82,7 @@ function voltarParaHoje() {
           :aria-pressed="dia.data === dataSelecionada"
           @click="dataSelecionada = dia.data"
         >
-          <span class="text-[11px] uppercase tracking-wide opacity-80">
+          <span class="text-[10px] uppercase tracking-wide opacity-80 sm:text-[11px]">
             {{ rotuloDiaSemana(dia.data) }}
           </span>
           <span class="font-titulo text-base font-semibold">{{ formatarDiaMes(dia.data) }}</span>
@@ -93,7 +93,7 @@ function voltarParaHoje() {
                 ? 'bg-lima text-tinta'
                 : dia.quantidade > 0
                   ? 'bg-telha/15 text-telha'
-                  : 'bg-tinta/10 text-tinta/50'
+                  : 'bg-tinta/10 text-tinta/70'
             "
           >
             {{ dia.quantidade }}

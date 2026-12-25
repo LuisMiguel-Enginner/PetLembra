@@ -70,6 +70,7 @@ async function usarUltimos30() {
       </Aviso>
 
       <section v-else class="rounded-plaqueta bg-verde p-5 text-nevoa shadow-plq">
+        <h2 class="sr-only">Resumo do período</h2>
         <p class="font-texto text-xs uppercase tracking-wide text-nevoa/70">Taxa de retorno</p>
         <p class="mt-1 font-titulo text-5xl font-bold text-lima">{{ percentual }}%</p>
         <div class="mt-5 flex flex-wrap gap-x-8 gap-y-3 border-t border-nevoa/15 pt-4">

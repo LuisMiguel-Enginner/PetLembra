@@ -25,11 +25,17 @@ const api = useApi()
 const { loja } = useSessao()
 const { item: itemPendente, limpar } = useContatoPendente()
 
-const { data: fila } = await useAsyncData(`contato-fila-${cicloId}`, () => api.buscarFila())
-const { data: contatos, refresh: refreshContatos } = await useAsyncData(
-  `contatos-${cicloId}`,
-  () => api.listarContatos(cicloId)
-)
+const {
+  data: fila,
+  pending: carregandoFila,
+  error: erroFila
+} = await useAsyncData(`contato-fila-${cicloId}`, () => api.buscarFila())
+const {
+  data: contatos,
+  pending: carregandoContatos,
+  error: erroContatos,
+  refresh: refreshContatos
+} = await useAsyncData(`contatos-${cicloId}`, () => api.listarContatos(cicloId))
 
 /** Prefere o item capturado na tela Hoje; senão, procura na fila do dia. */
 const item = computed<ItemFila | null>(() => {
@@ -120,7 +126,13 @@ async function registrar(resultado: ResultadoContato, adiadoDias?: DiasAdiamento
       ← Hoje
     </NuxtLink>
 
-    <Aviso v-if="!item" tipo="atencao" titulo="Contato não encontrado">
+    <p v-if="carregandoFila" class="font-texto text-sm text-tinta/60">Carregando o contato…</p>
+
+    <Aviso v-else-if="erroFila" tipo="erro" titulo="Não foi possível carregar o contato">
+      {{ erroFila.message }}
+    </Aviso>
+
+    <Aviso v-else-if="!item" tipo="atencao" titulo="Contato não encontrado">
       Esta plaqueta pode já ter sido chamada, adiada ou saído da fila. Abra a tela Hoje para ver a
       fila atual.
       <div class="mt-3">
@@ -153,7 +165,7 @@ async function registrar(resultado: ResultadoContato, adiadoDias?: DiasAdiamento
           <div class="rounded-plaqueta bg-white p-4 shadow-plq">
             <!-- Balão da loja: a mensagem sai daqui. -->
             <div class="flex flex-col items-end gap-1">
-              <span class="font-texto text-xs text-tinta/50">Mensagem da loja</span>
+              <span class="font-texto text-xs text-tinta/70">Mensagem da loja</span>
               <div class="w-full sm:max-w-md">
                 <label for="contato-mensagem" class="sr-only">Texto da mensagem</label>
                 <textarea
@@ -163,7 +175,7 @@ async function registrar(resultado: ResultadoContato, adiadoDias?: DiasAdiamento
                   class="w-full resize-y rounded-plaqueta border border-verde/25 bg-lima/20 px-4 py-3 font-texto text-tinta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
                 />
               </div>
-              <span class="font-texto text-xs text-tinta/50">Para {{ item.tutor.nome }}</span>
+              <span class="font-texto text-xs text-tinta/70">Para {{ item.tutor.nome }}</span>
             </div>
 
             <p class="mt-3 font-texto text-sm text-tinta/60">
@@ -247,7 +259,13 @@ async function registrar(resultado: ResultadoContato, adiadoDias?: DiasAdiamento
 
           <div class="rounded-plaqueta bg-white p-4 shadow-plq">
             <h2 class="font-titulo text-base font-semibold">Histórico</h2>
-            <p v-if="historico.length === 0" class="mt-1 font-texto text-sm text-tinta/60">
+            <p v-if="carregandoContatos" class="mt-1 font-texto text-sm text-tinta/60">
+              Carregando o histórico…
+            </p>
+            <Aviso v-else-if="erroContatos" tipo="erro" class="mt-2">
+              {{ erroContatos.message }}
+            </Aviso>
+            <p v-else-if="historico.length === 0" class="mt-1 font-texto text-sm text-tinta/60">
               Ainda sem contatos registrados neste ciclo.
             </p>
             <ul v-else class="mt-2 flex flex-col gap-2">

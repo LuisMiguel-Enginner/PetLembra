@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import type { AppEnv } from '../tipos'
 import { saudeRoutes } from './saude'
+import { openapiRoutes } from './openapi'
 import { authRoutes } from './auth'
 import { lojasRoutes } from './lojas'
 import { usuariosRoutes } from './usuarios'
@@ -23,6 +24,7 @@ import { lgpdRoutes } from './lgpd'
 export const apiRoutes = new Hono<AppEnv>()
 
 apiRoutes.route('/', saudeRoutes)
+apiRoutes.route('/', openapiRoutes)
 apiRoutes.route('/auth', authRoutes)
 apiRoutes.route('/lojas', lojasRoutes)
 apiRoutes.route('/usuarios', usuariosRoutes)

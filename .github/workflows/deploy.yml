@@ -1,0 +1,71 @@
+name: Deploy
+
+# Publicação de produção. Dispara apenas quando o fluxo "CI" termina na main,
+# e a condição abaixo exige que ele tenha passado — ou seja, deploy só com CI
+# verde. Segredos e alvos de hospedagem precisam ser configurados no repositório
+# (ver PENDENCIAS.md, Onda 5).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    name: Publicar em produção
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      # Aplica as migrações pendentes no D1 de produção antes de publicar a API,
+      # para que o código novo nunca encontre o banco antigo.
+      - name: Migrar D1 (produção)
+        working-directory: apps/api
+        run: pnpm db:migrate:remote
+
+      - name: Publicar a API (Cloudflare Workers)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: apps/api
+          command: deploy --env production
+
+      - name: Buildar o front (Nuxt)
+        working-directory: apps/web
+        env:
+          NITRO_PRESET: cloudflare-pages
+          NUXT_API_BASE: ${{ secrets.NUXT_API_BASE }}
+          NUXT_PUBLIC_WHATSAPP_CONTATO: ${{ secrets.NUXT_PUBLIC_WHATSAPP_CONTATO }}
+        run: pnpm build
+
+      - name: Publicar o front (Cloudflare Pages)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: apps/web
+          command: pages deploy .output/public --project-name petlembra

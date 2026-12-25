@@ -213,8 +213,16 @@ function irParaCadastro() {
       <div class="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4">
         <p class="font-texto text-sm text-tinta/60">PetLembra</p>
         <nav class="flex gap-4 font-texto text-sm">
-          <NuxtLink to="/entrar" class="text-verde underline-offset-2 hover:underline">Entrar</NuxtLink>
-          <NuxtLink to="/cadastro" class="text-verde underline-offset-2 hover:underline">
+          <NuxtLink
+            to="/entrar"
+            class="rounded-sm text-verde underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
+          >
+            Entrar
+          </NuxtLink>
+          <NuxtLink
+            to="/cadastro"
+            class="rounded-sm text-verde underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
+          >
             Criar loja
           </NuxtLink>
         </nav>

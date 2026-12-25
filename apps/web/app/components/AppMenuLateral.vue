@@ -13,7 +13,7 @@ const caminhoAtual = computed(() => rota.path)
   >
     <NuxtLink
       to="/"
-      class="flex min-h-[44px] items-center gap-2 rounded-plaqueta px-2 font-titulo text-xl font-bold tracking-tight text-nevoa"
+      class="flex min-h-[44px] items-center gap-2 rounded-plaqueta px-2 font-titulo text-xl font-bold tracking-tight text-nevoa focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lima"
     >
       <span
         class="grid h-8 w-8 shrink-0 place-items-center rounded-pilula bg-lima font-titulo text-base font-bold text-tinta"
