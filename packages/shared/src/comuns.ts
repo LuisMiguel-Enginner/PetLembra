@@ -95,3 +95,12 @@ export type Porte = (typeof PORTES)[keyof typeof PORTES]
 
 /** Porte do animal; campo opcional nos cadastros (use `.optional()` no campo). */
 export const PorteSchema = z.enum(valores(PORTES))
+
+/**
+ * Monta o link `wa.me` do WhatsApp a partir do telefone (formato +55...) e da
+ * mensagem. Nada é enviado automaticamente: a pessoa revisa e abre o link.
+ */
+export function montarLinkWhatsapp(telefone: string, mensagem: string): string {
+  const digitos = telefone.replace(/\D/g, '')
+  return `https://wa.me/${digitos}?text=${encodeURIComponent(mensagem)}`
+}

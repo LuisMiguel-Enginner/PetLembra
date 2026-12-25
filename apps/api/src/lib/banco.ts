@@ -1,4 +1,26 @@
-import type { Convite, Loja, Perfil, StatusLoja, Usuario } from '@petlembra/shared'
+import type {
+  Animal,
+  CanalMensagem,
+  Ciclo,
+  Contato,
+  Convite,
+  Evento,
+  Loja,
+  ModeloMensagem,
+  NaturezaEvento,
+  Perfil,
+  Porte,
+  Produto,
+  ResultadoContato,
+  SexoAnimal,
+  StatusCiclo,
+  StatusLoja,
+  TipoEvento,
+  TipoProduto,
+  Tutor,
+  Usuario
+} from '@petlembra/shared'
+import { calcularProgresso } from './ciclos'
 
 /** Linhas cruas do banco (nomes de coluna em snake_case) e seus mapeadores. */
 
@@ -87,4 +109,216 @@ export function mapearConvite(linha: LinhaConvite): Convite {
   }
   if (linha.usado_em) convite.usadoEm = linha.usado_em
   return convite
+}
+
+// Tutores --------------------------------------------------------------------
+
+export interface LinhaTutor {
+  id: string
+  loja_id: string
+  nome: string
+  telefone: string
+  email: string | null
+  consentimento: number
+  consentimento_em: string | null
+  ativo: number
+}
+
+export const COLUNAS_TUTOR =
+  'id, loja_id, nome, telefone, email, consentimento, consentimento_em, ativo'
+
+export function mapearTutor(linha: LinhaTutor): Tutor {
+  const tutor: Tutor = {
+    id: linha.id,
+    lojaId: linha.loja_id,
+    nome: linha.nome,
+    telefone: linha.telefone,
+    consentimento: linha.consentimento === 1,
+    ativo: linha.ativo === 1
+  }
+  if (linha.email) tutor.email = linha.email
+  if (linha.consentimento_em) tutor.consentimentoEm = linha.consentimento_em
+  return tutor
+}
+
+// Animais --------------------------------------------------------------------
+
+export interface LinhaAnimal {
+  id: string
+  loja_id: string
+  tutor_id: string
+  nome: string
+  especie: string | null
+  raca: string | null
+  porte: string | null
+  nascimento: string | null
+  sexo: string | null
+  ativo: number
+}
+
+export const COLUNAS_ANIMAL =
+  'id, loja_id, tutor_id, nome, especie, raca, porte, nascimento, sexo, ativo'
+
+export function mapearAnimal(linha: LinhaAnimal): Animal {
+  const animal: Animal = {
+    id: linha.id,
+    lojaId: linha.loja_id,
+    tutorId: linha.tutor_id,
+    nome: linha.nome
+  }
+  if (linha.especie) animal.especie = linha.especie
+  if (linha.raca) animal.raca = linha.raca
+  if (linha.porte) animal.porte = linha.porte as Porte
+  if (linha.nascimento) animal.nascimento = linha.nascimento
+  if (linha.sexo) animal.sexo = linha.sexo as SexoAnimal
+  return animal
+}
+
+// Produtos -------------------------------------------------------------------
+
+export interface LinhaProduto {
+  id: string
+  loja_id: string
+  nome: string
+  tipo: string
+  duracao_dias: number
+  ativo: number
+}
+
+export const COLUNAS_PRODUTO = 'id, loja_id, nome, tipo, duracao_dias, ativo'
+
+export function mapearProduto(linha: LinhaProduto): Produto {
+  return {
+    id: linha.id,
+    lojaId: linha.loja_id,
+    nome: linha.nome,
+    tipo: linha.tipo as TipoProduto,
+    duracaoDias: linha.duracao_dias,
+    ativo: linha.ativo === 1
+  }
+}
+
+// Eventos --------------------------------------------------------------------
+
+export interface LinhaEvento {
+  id: string
+  loja_id: string
+  animal_id: string
+  produto_id: string
+  tipo: string
+  natureza: string
+  data: string
+  quantidade: number | null
+  valor_centavos: number | null
+  observacoes: string | null
+  evento_origem_id: string | null
+}
+
+export const COLUNAS_EVENTO =
+  'id, loja_id, animal_id, produto_id, tipo, natureza, data, quantidade, valor_centavos, observacoes, evento_origem_id'
+
+export function mapearEvento(linha: LinhaEvento): Evento {
+  const evento: Evento = {
+    id: linha.id,
+    lojaId: linha.loja_id,
+    animalId: linha.animal_id,
+    produtoId: linha.produto_id,
+    tipo: linha.tipo as TipoEvento,
+    natureza: linha.natureza as NaturezaEvento,
+    data: linha.data
+  }
+  if (linha.quantidade !== null) evento.quantidade = linha.quantidade
+  if (linha.valor_centavos !== null) evento.valorCentavos = linha.valor_centavos
+  if (linha.observacoes) evento.observacoes = linha.observacoes
+  if (linha.evento_origem_id) evento.eventoOrigemId = linha.evento_origem_id
+  return evento
+}
+
+// Ciclos ---------------------------------------------------------------------
+
+export interface LinhaCiclo {
+  id: string
+  loja_id: string
+  animal_id: string
+  produto_id: string
+  data_compra: string
+  duracao_dias: number
+  vencimento: string
+  data_contato: string
+  status: string
+}
+
+export const COLUNAS_CICLO =
+  'id, loja_id, animal_id, produto_id, data_compra, duracao_dias, vencimento, data_contato, status'
+
+/** Mapeia o ciclo calculando o progresso em relação à data informada. */
+export function mapearCiclo(linha: LinhaCiclo, data: string): Ciclo {
+  return {
+    id: linha.id,
+    lojaId: linha.loja_id,
+    animalId: linha.animal_id,
+    produtoId: linha.produto_id,
+    dataCompra: linha.data_compra,
+    duracaoDias: linha.duracao_dias,
+    vencimento: linha.vencimento,
+    dataContato: linha.data_contato,
+    status: linha.status as StatusCiclo,
+    progresso: calcularProgresso(linha.data_compra, linha.vencimento, data)
+  }
+}
+
+// Contatos -------------------------------------------------------------------
+
+export interface LinhaContato {
+  id: string
+  ciclo_id: string
+  tutor_id: string
+  animal_id: string
+  produto_id: string
+  data_contato: string
+  resultado: string | null
+  tentativa: number
+  voltou_a_comprar: number
+}
+
+export const COLUNAS_CONTATO =
+  'id, ciclo_id, tutor_id, animal_id, produto_id, data_contato, resultado, tentativa, voltou_a_comprar'
+
+export function mapearContato(linha: LinhaContato): Contato {
+  const contato: Contato = {
+    id: linha.id,
+    cicloId: linha.ciclo_id,
+    tutorId: linha.tutor_id,
+    animalId: linha.animal_id,
+    produtoId: linha.produto_id,
+    dataContato: linha.data_contato,
+    tentativa: linha.tentativa,
+    voltouAComprar: linha.voltou_a_comprar === 1
+  }
+  if (linha.resultado) contato.resultado = linha.resultado as ResultadoContato
+  return contato
+}
+
+// Modelos de mensagem --------------------------------------------------------
+
+export interface LinhaModelo {
+  id: string
+  loja_id: string
+  nome: string
+  canal: string
+  corpo: string
+  padrao: number
+}
+
+export const COLUNAS_MODELO = 'id, loja_id, nome, canal, corpo, padrao'
+
+export function mapearModelo(linha: LinhaModelo): ModeloMensagem {
+  return {
+    id: linha.id,
+    lojaId: linha.loja_id,
+    nome: linha.nome,
+    canal: linha.canal as CanalMensagem,
+    corpo: linha.corpo,
+    padrao: linha.padrao === 1
+  }
 }

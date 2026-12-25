@@ -34,3 +34,17 @@ export const ReguaSemanaSchema = z.object({
     .length(7, { message: 'A régua da semana deve conter exatamente sete dias.' })
 })
 export type ReguaSemana = z.infer<typeof ReguaSemanaSchema>
+
+/** Resposta da fila do dia: itens a chamar (atrasados primeiro) e a régua. */
+export const RespostaFilaSchema = z.object({
+  itens: z.array(ItemFilaSchema),
+  regua: ReguaSemanaSchema,
+  total: z.number().int().nonnegative({ message: 'O total não pode ser negativo.' })
+})
+export type RespostaFila = z.infer<typeof RespostaFilaSchema>
+
+/** Consulta da fila: dia desejado (padrão: hoje, em America/Sao_Paulo). */
+export const ConsultaFilaSchema = z.object({
+  data: DataSchema.optional()
+})
+export type ConsultaFila = z.infer<typeof ConsultaFilaSchema>

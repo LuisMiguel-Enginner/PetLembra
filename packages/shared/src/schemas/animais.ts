@@ -1,5 +1,8 @@
 import { z } from 'zod'
 import { DataSchema, IdSchema, PorteSchema, SexoAnimalSchema } from '../comuns'
+import { CicloSchema } from './ciclos'
+import { EventoSchema } from './eventos'
+import { TutorSchema } from './tutores'
 
 export const AnimalSchema = z.object({
   id: IdSchema,
@@ -34,3 +37,18 @@ export const AtualizarAnimalSchema = z.object({
   sexo: SexoAnimalSchema.optional()
 })
 export type AtualizarAnimal = z.infer<typeof AtualizarAnimalSchema>
+
+/** Ficha do animal: dados, tutor, plaquetas por produto e linha do tempo. */
+export const FichaAnimalSchema = z.object({
+  animal: AnimalSchema,
+  tutor: TutorSchema,
+  plaquetas: z.array(CicloSchema),
+  linhaDoTempo: z.array(EventoSchema)
+})
+export type FichaAnimal = z.infer<typeof FichaAnimalSchema>
+
+/** Listagem de animais, opcionalmente restrita a um tutor. */
+export const ListarAnimaisSchema = z.object({
+  tutorId: IdSchema.optional()
+})
+export type ListarAnimais = z.infer<typeof ListarAnimaisSchema>

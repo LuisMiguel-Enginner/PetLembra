@@ -37,3 +37,9 @@ export const BuscarTutorSchema = PaginacaoSchema.extend({
   termo: z.string().trim().min(1, { message: 'Informe o termo de busca.' })
 })
 export type BuscarTutor = z.infer<typeof BuscarTutorSchema>
+
+/** Listagem de tutores: paginada e com busca opcional por nome ou telefone. */
+export const ListarTutoresSchema = PaginacaoSchema.extend({
+  termo: z.string().trim().min(1).optional()
+})
+export type ListarTutores = z.infer<typeof ListarTutoresSchema>

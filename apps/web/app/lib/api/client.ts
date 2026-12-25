@@ -1,19 +1,37 @@
 import {
   CorpoErroSchema,
   type AceitarConvite,
+  type Animal,
+  type AtualizarAnimal,
   type AtualizarLoja,
+  type AtualizarProduto,
+  type AtualizarTutor,
   type CadastroLoja,
+  type Contato,
+  type CorrigirEvento,
+  type CriarAnimal,
+  type CriarEvento,
+  type CriarModeloMensagem,
+  type CriarProduto,
+  type CriarTutor,
+  type EstornarEvento,
+  type Evento,
+  type FichaAnimal,
+  type GerarLinkWhatsapp,
   type Id,
-  type ItemFila,
   type Login,
   type Loja,
   type Mensagem,
+  type ModeloMensagem,
   type Periodo,
   type Produto,
   type RecuperarSenha,
   type RecuperarSenhaResposta,
   type RedefinirSenha,
+  type RegistrarContato,
   type RelatorioResumo,
+  type RespostaFila,
+  type RespostaLinkWhatsapp,
   type RespostaLogo,
   type RespostaPaginada,
   type SaudeResposta,
@@ -105,6 +123,8 @@ export interface OpcoesRequisicao {
   metodo?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   corpo?: Record<string, unknown>
   query?: Record<string, unknown>
+  /** Cabeçalhos extras (ex.: `Idempotency-Key` em POST /eventos). */
+  cabecalhos?: Record<string, string>
 }
 
 /**
@@ -125,6 +145,7 @@ export async function requisitar<T>(
       method: opcoes.metodo ?? 'GET',
       body: opcoes.corpo,
       query: opcoes.query,
+      headers: opcoes.cabecalhos,
       credentials: 'include'
     })
   } catch (erro) {
@@ -135,12 +156,14 @@ export async function requisitar<T>(
 export interface ParametrosListagem {
   pagina?: number
   porPagina?: number
-  [chave: string]: number | undefined
+  termo?: string
+  [chave: string]: number | string | undefined
 }
 
 /**
- * Cliente tipado por área. Autenticação, sessão, loja e usuários já têm rota real
- * (Onda 2); as telas de negócio são chamadas plausíveis, prontas para as próximas ondas.
+ * Cliente tipado por área. Autenticação, sessão, loja e usuários têm rota real
+ * (Onda 2); o núcleo de negócio (tutores, animais, produtos, eventos, fila e
+ * contatos) tem rota real a partir da Onda 3.
  *
  * O `fetcher` opcional permite repassar os cookies no SSR (ver `requisitar`).
  */
@@ -182,13 +205,57 @@ export function criarClienteApi(apiBase: string, fetcher: typeof $fetch = $fetch
       }
     },
 
-    // Telas de negócio (chegam nas próximas ondas).
+    // Tutores (Onda 3, B7).
     listarTutores: (params: ParametrosListagem = {}) =>
       pedir<RespostaPaginada<Tutor>>('/tutores', { query: params }),
     buscarTutor: (id: Id) => pedir<Tutor>(`/tutores/${id}`),
-    listarProdutos: (params: ParametrosListagem = {}) =>
-      pedir<RespostaPaginada<Produto>>('/produtos', { query: params }),
-    buscarFilaDoDia: () => pedir<ItemFila[]>('/fila'),
+    criarTutor: (dados: CriarTutor) => pedir<Tutor>('/tutores', { metodo: 'POST', corpo: dados }),
+    atualizarTutor: (id: Id, dados: AtualizarTutor) =>
+      pedir<Tutor>(`/tutores/${id}`, { metodo: 'PATCH', corpo: dados }),
+
+    // Animais (Onda 3, B7).
+    listarAnimais: (params: { tutorId?: Id } = {}) => pedir<Animal[]>('/animais', { query: params }),
+    buscarAnimal: (id: Id) => pedir<FichaAnimal>(`/animais/${id}`),
+    criarAnimal: (dados: CriarAnimal) => pedir<Animal>('/animais', { metodo: 'POST', corpo: dados }),
+    atualizarAnimal: (id: Id, dados: AtualizarAnimal) =>
+      pedir<Animal>(`/animais/${id}`, { metodo: 'PATCH', corpo: dados }),
+
+    // Produtos (Onda 3, B8).
+    listarProdutos: () => pedir<Produto[]>('/produtos'),
+    criarProduto: (dados: CriarProduto) =>
+      pedir<Produto>('/produtos', { metodo: 'POST', corpo: dados }),
+    atualizarProduto: (id: Id, dados: AtualizarProduto) =>
+      pedir<Produto>(`/produtos/${id}`, { metodo: 'PATCH', corpo: dados }),
+
+    // Eventos (Onda 3, B8). O POST exige `Idempotency-Key`.
+    registrarEvento: (dados: CriarEvento, chave: string) =>
+      pedir<Evento>('/eventos', {
+        metodo: 'POST',
+        corpo: dados,
+        cabecalhos: { 'Idempotency-Key': chave }
+      }),
+    corrigirEvento: (dados: CorrigirEvento) =>
+      pedir<Evento>('/eventos/correcao', { metodo: 'POST', corpo: dados }),
+    estornarEvento: (dados: EstornarEvento) =>
+      pedir<Evento>('/eventos/estorno', { metodo: 'POST', corpo: dados }),
+
+    // Fila do dia (Onda 3, B10).
+    buscarFila: (data?: string) =>
+      pedir<RespostaFila>('/fila', { query: data ? { data } : {} }),
+
+    // Contatos (Onda 3, B10).
+    listarContatos: (cicloId: Id) => pedir<Contato[]>('/contatos', { query: { cicloId } }),
+    registrarContato: (dados: RegistrarContato) =>
+      pedir<Contato>('/contatos', { metodo: 'POST', corpo: dados }),
+    gerarLinkWhatsapp: (dados: GerarLinkWhatsapp) =>
+      pedir<RespostaLinkWhatsapp>('/contatos/whatsapp', { metodo: 'POST', corpo: dados }),
+
+    // Modelos de mensagem (Onda 3, B10).
+    listarModelos: () => pedir<ModeloMensagem[]>('/modelos-mensagem'),
+    criarModelo: (dados: CriarModeloMensagem) =>
+      pedir<ModeloMensagem>('/modelos-mensagem', { metodo: 'POST', corpo: dados }),
+
+    // Relatórios (chega na Onda 4, B12).
     obterResumoRelatorio: (periodo: Periodo) =>
       pedir<RelatorioResumo>('/relatorios/resumo', {
         query: { de: periodo.de, ate: periodo.ate }

@@ -77,3 +77,15 @@ export const GerarLinkWhatsappSchema = z.object({
   mensagem: z.string().min(1, { message: 'Informe a mensagem.' })
 })
 export type GerarLinkWhatsapp = z.infer<typeof GerarLinkWhatsappSchema>
+
+/** Resposta do gerador de link do WhatsApp. */
+export const RespostaLinkWhatsappSchema = z.object({
+  link: z.string().url({ message: 'Link do WhatsApp inválido.' })
+})
+export type RespostaLinkWhatsapp = z.infer<typeof RespostaLinkWhatsappSchema>
+
+/** Histórico de contatos de um ciclo. */
+export const ListarContatosSchema = z.object({
+  cicloId: IdSchema
+})
+export type ListarContatos = z.infer<typeof ListarContatosSchema>

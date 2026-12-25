@@ -39,11 +39,7 @@ export default defineNuxtConfig({
     // Em produção, sobrescreva com a variável NUXT_API_BASE.
     apiBase: 'http://localhost:8787/api/v1',
     public: {
-      apiBase: '/api/v1',
-      // Enquanto as rotas de negócio não existirem, as telas usam os mocks
-      // tipados dos contratos. Sobrescreva em produção com a variável
-      // NUXT_PUBLIC_USAR_MOCKS=false.
-      usarMocks: true
+      apiBase: '/api/v1'
     }
   },
 

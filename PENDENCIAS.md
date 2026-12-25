@@ -12,9 +12,11 @@ Cada item traz o contexto, a decisão tomada e o que ainda precisa de confirmaç
   Hono 4, Zod 3. `packageManager` fixado em `pnpm@9.15.9`.
 - **Estrutura de srcDir do Nuxt 4.** O Nuxt 4 usa `app/` como diretório de código por
   padrão; portanto componentes, páginas e layouts ficam em `apps/web/app/**`.
-- **Mocks no front.** Enquanto as rotas de negócio não existem, `runtimeConfig.public.usarMocks`
-  está `true` e as telas usam os mocks tipados dos contratos. Em produção, definir
-  `NUXT_PUBLIC_USAR_MOCKS=false`.
+- **Mocks no front.** Na Onda 1, enquanto as rotas de negócio não existiam,
+  `runtimeConfig.public.usarMocks` era `true` e as telas usavam mocks tipados. Na
+  Onda 3 as rotas reais do núcleo chegaram e o `usarMocks` foi **removido**: as
+  telas falam com a API real. Os mocks de `~/lib/api/mocks` ficam apenas como
+  referência dos contratos.
 - **Aviso do `vue-tsc`.** O `typecheck` do `apps/web` emite um aviso não fatal
   (`[Vue] Load plugin failed: vue-router/volar/sfc-route-blocks`), causado por um
   descompasso de versão entre `vue-tsc` e `vue-router`. Não impede a checagem de tipos
@@ -63,6 +65,20 @@ Cada item traz o contexto, a decisão tomada e o que ainda precisa de confirmaç
 - **3º passo do primeiro acesso (F5).** A importação por CSV é a tarefa **B11 da
   Onda 4**; por isso o passo "Importar clientes" do F5 é, nesta onda, um passo
   informativo com opção de concluir depois, sem persistência.
+
+## Onda 3 — núcleo
+
+- **Front ligado à API real.** O `runtimeConfig.public.usarMocks` foi removido e o
+  `useApi()` passou a ser um wrapper fino do cliente real, repassando o cookie de
+  sessão no SSR via `useRequestFetch` (mesmo padrão de `useSessao`).
+- **F9 (Produtos) — painel lateral.** O formulário usa o componente `Modal`
+  compartilhado (tela cheia no celular). O layout "painel lateral fixo no
+  computador" do documento mestre não foi implementado; se for necessário, ajustar
+  na Onda 5 (F16) junto da revisão visual.
+- **F11 (Contato) — sem rota dedicada de ciclo.** A tela usa o `ItemFila` capturado
+  na tela Hoje (`useContatoPendente`) em vez de uma rota `GET /ciclos/:id`. Como
+  fallback para acesso direto pela URL, ela procura o item na fila do dia; se não
+  encontrar, mostra um aviso e leva de volta a Hoje.
 
 ## A confirmar nas próximas ondas
 
