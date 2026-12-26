@@ -25,7 +25,7 @@ function dividirSql(sql: string): string[] {
     .filter((parte) => parte.length > 0)
 }
 
-/** Ambiente de teste com D1 e R2 reais (em memória), com as migrações aplicadas. */
+/** Ambiente de teste com D1 e R2 em memória, migrações e seeds por padrão. */
 export interface Ambiente {
   mf: Miniflare
   env: Env
@@ -43,7 +43,7 @@ const SEGREDO_TESTE = 'segredo-de-teste-onda-2'
  * `app.request`. Só os testes e o `wrangler dev` local carregam `seeds/`: o
  * deploy de produção aplica apenas `migrations/` (ver `db:migrate:remote`).
  */
-export async function criarAmbiente(): Promise<Ambiente> {
+export async function criarAmbiente(opcoes: { incluirSeeds?: boolean } = {}): Promise<Ambiente> {
   const mf = new Miniflare({
     modules: true,
     script: 'export default { fetch() { return new Response("ok") } }',
@@ -66,7 +66,9 @@ export async function criarAmbiente(): Promise<Ambiente> {
   }
 
   await aplicarPasta(DIR_MIGRACOES, '../../migrations/')
-  await aplicarPasta(DIR_SEEDS, '../../seeds/')
+  if (opcoes.incluirSeeds !== false) {
+    await aplicarPasta(DIR_SEEDS, '../../seeds/')
+  }
 
   const env = {
     ENVIRONMENT: 'test',

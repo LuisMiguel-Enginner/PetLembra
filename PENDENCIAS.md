@@ -181,14 +181,15 @@ Cada item traz o contexto, a decisão tomada e o que ainda precisa de confirmaç
   a migração já tivesse rodado contra o banco real.
 - **Correção aplicada.** Os dois arquivos foram movidos para `apps/api/seeds/`
   (fora de `migrations_dir`), então `wrangler d1 migrations apply` nunca mais os
-  aplica — nem localmente, nem em produção. As migrações de esquema que vinham
-  depois (`0004_sexo_do_animal.sql`, `0005_webhooks_asaas.sql`) foram renumeradas
-  para `0002` e `0003` para manter a sequência contígua em `migrations/`. Os
-  testes (`test/ajuda/ambiente.ts`) agora aplicam `migrations/` e depois
-  `seeds/`, então o comportamento dos testes não muda. Para desenvolvimento local
-  há o script `pnpm db:seed:local` (`node scripts/d1.mjs seed`), que só aceita
-  `--local` — recusa `--remote` mesmo se pedido explicitamente, como segunda
-  trava além de os arquivos não estarem mais em `migrations/`.
+  aplica — nem localmente, nem em produção. As migrações de esquema mantêm seus
+  nomes originais (`0004_sexo_do_animal.sql`, `0005_webhooks_asaas.sql`):
+  renumerar migrações já publicadas faria um D1 existente tentar aplicá-las
+  novamente. A numeração pode ter lacunas; o Wrangler identifica cada migração
+  pelo nome do arquivo. Os testes (`test/ajuda/ambiente.ts`) agora aplicam
+  `migrations/` e depois `seeds/`, e um teste garante que só as migrações não
+  criam usuários. Para desenvolvimento local há `pnpm db:seed:local`
+  (`node scripts/d1.mjs seed`), que recusa `--remote` mesmo se pedido
+  explicitamente, além de sempre passar `--local` ao Wrangler.
 - **Ação manual pendente (só o time pode fazer).** Se a migração `0003` antiga já
   rodou contra o D1 de produção em algum momento (verificar
   `wrangler d1 execute petlembra --remote --command "SELECT name FROM

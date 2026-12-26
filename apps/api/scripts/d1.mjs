@@ -109,8 +109,8 @@ function comandoRestaurar(argumentos) {
 }
 
 function comandoSemear(argumentos) {
-  const { env, posicionais } = lerFlags(argumentos)
-  if (posicionais.includes('--remote')) {
+  const { env } = lerFlags(argumentos)
+  if (argumentos.includes('--remote')) {
     // Guarda redundante: mesmo que alguém peça --remote explicitamente, recusa.
     console.error('O seed é só para desenvolvimento local: "seed" não aceita --remote.')
     process.exit(1)
@@ -126,7 +126,15 @@ function comandoSemear(argumentos) {
 
   for (const nome of arquivos) {
     console.log(`Aplicando seed local: ${nome}`)
-    wrangler(['d1', 'execute', BANCO, '--local', ...(env ? ['--env', env] : []), '--file', join(DIR_SEEDS, nome)])
+    wrangler([
+      'd1',
+      'execute',
+      BANCO,
+      '--local',
+      ...(env ? ['--env', env] : []),
+      '--file',
+      join(DIR_SEEDS, nome)
+    ])
   }
   console.log('\nSeed local concluído.')
 }

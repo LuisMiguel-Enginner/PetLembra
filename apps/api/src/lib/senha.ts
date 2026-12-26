@@ -39,13 +39,9 @@ export function gerarSalt(): string {
 }
 
 async function derivar(senha: string, salt: Uint8Array, iteracoes: number): Promise<Uint8Array> {
-  const chave = await crypto.subtle.importKey(
-    'raw',
-    codificador.encode(senha),
-    'PBKDF2',
-    false,
-    ['deriveBits']
-  )
+  const chave = await crypto.subtle.importKey('raw', codificador.encode(senha), 'PBKDF2', false, [
+    'deriveBits'
+  ])
   const bits = await crypto.subtle.deriveBits(
     { name: 'PBKDF2', salt, iterations: iteracoes, hash: 'SHA-256' },
     chave,
@@ -63,9 +59,9 @@ export async function gerarHashSenha(senha: string): Promise<{ hash: string; sal
 
 /** Comparação em tempo constante para evitar ataques por temporização. */
 function iguaisTempoConstante(a: Uint8Array, b: Uint8Array): boolean {
-  if (a.length !== b.length) return false
-  let diferenca = 0
-  for (let i = 0; i < a.length; i++) {
+  const tamanho = Math.max(a.length, b.length)
+  let diferenca = a.length ^ b.length
+  for (let i = 0; i < tamanho; i++) {
     diferenca |= (a[i] ?? 0) ^ (b[i] ?? 0)
   }
   return diferenca === 0
