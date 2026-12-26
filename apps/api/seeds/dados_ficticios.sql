@@ -1,6 +1,10 @@
--- PetLembra — 0002: dados fictícios de exemplo (seed de desenvolvimento)
+-- PetLembra — seed: dados fictícios de exemplo (desenvolvimento/teste)
 -- UUIDs fixos em texto (8-4-4-4-12), datas AAAA-MM-DD e valores em centavos.
 -- Ordem de inserção respeita as chaves estrangeiras (pais antes dos filhos).
+--
+-- Fica em `seeds/`, fora de `migrations/`: `wrangler d1 migrations apply --remote`
+-- (produção) nunca aplica este arquivo. Use `pnpm db:seed:local` para carregá-lo
+-- no D1 local.
 
 -- Lojas ----------------------------------------------------------------------
 INSERT INTO lojas

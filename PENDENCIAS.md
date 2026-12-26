@@ -167,6 +167,43 @@ Cada item traz o contexto, a decisão tomada e o que ainda precisa de confirmaç
   celular) em vez do "painel lateral fixo no computador" do documento mestre (decisão
   herdada da Onda 3); revisado quanto a foco e estados.
 
+## Revisão de segurança — seed de desenvolvimento separado de `migrations/`
+
+- **Achado crítico corrigido.** `pnpm db:migrate:remote` (= `wrangler d1 migrations
+  apply petlembra --remote`) aplica **todos** os arquivos de `apps/api/migrations/`
+  contra o D1 de produção, e o workflow `deploy.yml` roda esse comando antes de
+  cada publicação. As antigas migrações `0002_dados_ficticios.sql` e
+  `0003_senhas_demonstracao.sql` ficavam nessa pasta e criavam/ativavam contas de
+  demonstração com senha real **`petlembra123`** (hash/salt publicados em texto
+  claro no repositório público) — incluindo `admin@petlembra.com.br`, perfil
+  `admin_plataforma` (acesso a `/plataforma/*`, que lista e bloqueia/desbloqueia
+  todas as lojas). Qualquer leitor do repositório podia logar com essa conta caso
+  a migração já tivesse rodado contra o banco real.
+- **Correção aplicada.** Os dois arquivos foram movidos para `apps/api/seeds/`
+  (fora de `migrations_dir`), então `wrangler d1 migrations apply` nunca mais os
+  aplica — nem localmente, nem em produção. As migrações de esquema que vinham
+  depois (`0004_sexo_do_animal.sql`, `0005_webhooks_asaas.sql`) foram renumeradas
+  para `0002` e `0003` para manter a sequência contígua em `migrations/`. Os
+  testes (`test/ajuda/ambiente.ts`) agora aplicam `migrations/` e depois
+  `seeds/`, então o comportamento dos testes não muda. Para desenvolvimento local
+  há o script `pnpm db:seed:local` (`node scripts/d1.mjs seed`), que só aceita
+  `--local` — recusa `--remote` mesmo se pedido explicitamente, como segunda
+  trava além de os arquivos não estarem mais em `migrations/`.
+- **Ação manual pendente (só o time pode fazer).** Se a migração `0003` antiga já
+  rodou contra o D1 de produção em algum momento (verificar
+  `wrangler d1 execute petlembra --remote --command "SELECT name FROM
+  d1_migrations"`), a senha `petlembra123` das contas `dono@amigofiel.com.br`,
+  `dono@boiforte.com.br` e, principalmente, `admin@petlembra.com.br` precisa ser
+  trocada imediatamente (ex.: via `/auth/recuperar-senha` ou um `UPDATE` direto
+  com um novo hash/salt gerados fora do Git). Se o `database_id` em
+  `wrangler.toml` ainda for o placeholder (`00000000-...`), o D1 de produção
+  nunca foi criado e este risco não se concretizou — mas vale confirmar antes de
+  prosseguir.
+- **Correção menor incluída.** A comparação do token do webhook do Asaas
+  (`asaas-access-token`) em `assinaturas.ts` usava `!==` (tempo variável);
+  passou a usar `segredosIguais` (tempo constante, em `lib/senha.ts`), a mesma
+  técnica já usada para senhas.
+
 ## A confirmar nas próximas ondas
 
 - **Onda 4 (B13):** conferir a documentação oficial atual do Asaas (campos de webhook,

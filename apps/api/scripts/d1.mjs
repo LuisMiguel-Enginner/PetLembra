@@ -4,14 +4,23 @@
 // Uso:
 //   node scripts/d1.mjs backup  [--local|--remote] [--env=<nome>] [--dir=<pasta>]
 //   node scripts/d1.mjs restore <arquivo.sql> [--local|--remote] [--env=<nome>]
+//   node scripts/d1.mjs seed    [--env=<nome>]
 //
 // O backup gera um .sql com esquema e dados (via `wrangler d1 export`); a
 // restauração reaplica esse arquivo (via `wrangler d1 execute --file`). Por
 // padrão opera em --remote (produção); use --local para o banco de desenvolvimento.
+//
+// O `seed` aplica apps/api/seeds/*.sql (dados fictícios e a senha real de
+// demonstração) e só funciona em --local: é a mesma proteção de
+// `apps/api/seeds/` ficar fora de `migrations/`, aplicada de novo aqui para
+// que nenhum comando deste script consiga levar o seed para produção.
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, existsSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { mkdirSync, existsSync, readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { join, resolve, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
+
+const DIR_SEEDS = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'seeds')
 
 const BANCO = 'petlembra'
 
@@ -99,12 +108,37 @@ function comandoRestaurar(argumentos) {
   console.log('\nRestauração concluída.')
 }
 
+function comandoSemear(argumentos) {
+  const { env, posicionais } = lerFlags(argumentos)
+  if (posicionais.includes('--remote')) {
+    // Guarda redundante: mesmo que alguém peça --remote explicitamente, recusa.
+    console.error('O seed é só para desenvolvimento local: "seed" não aceita --remote.')
+    process.exit(1)
+  }
+
+  const arquivos = readdirSync(DIR_SEEDS)
+    .filter((nome) => nome.endsWith('.sql'))
+    .sort()
+  if (arquivos.length === 0) {
+    console.error(`Nenhum .sql encontrado em ${DIR_SEEDS}`)
+    process.exit(1)
+  }
+
+  for (const nome of arquivos) {
+    console.log(`Aplicando seed local: ${nome}`)
+    wrangler(['d1', 'execute', BANCO, '--local', ...(env ? ['--env', env] : []), '--file', join(DIR_SEEDS, nome)])
+  }
+  console.log('\nSeed local concluído.')
+}
+
 const [comando, ...resto] = process.argv.slice(2)
 if (comando === 'backup') {
   comandoBackup(resto)
 } else if (comando === 'restore') {
   comandoRestaurar(resto)
+} else if (comando === 'seed') {
+  comandoSemear(resto)
 } else {
-  console.error('Comando inválido. Use "backup" ou "restore".')
+  console.error('Comando inválido. Use "backup", "restore" ou "seed".')
   process.exit(1)
 }

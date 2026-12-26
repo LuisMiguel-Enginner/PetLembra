@@ -71,6 +71,14 @@ function iguaisTempoConstante(a: Uint8Array, b: Uint8Array): boolean {
   return diferenca === 0
 }
 
+/**
+ * Compara dois segredos em texto (ex.: token de webhook) em tempo constante.
+ * Útil fora do fluxo de senha, onde normalmente se compararia com `===`.
+ */
+export function segredosIguais(a: string, b: string): boolean {
+  return iguaisTempoConstante(codificador.encode(a), codificador.encode(b))
+}
+
 /** Verifica se a senha confere com o hash e o salt guardados. */
 export async function verificarSenha(senha: string, hash: string, salt: string): Promise<boolean> {
   const esperado = deBase64(hash)

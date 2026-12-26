@@ -19,6 +19,7 @@ import { agoraIso, corpoJson, validar } from '../lib/validar'
 import { hojeSaoPaulo, somarDias } from '../lib/datas'
 import { COLUNAS_ASSINATURA, mapearAssinatura, type LinhaAssinatura } from '../lib/banco'
 import { registrarAuditoria } from '../lib/auditoria'
+import { segredosIguais } from '../lib/senha'
 import { exigirPerfil, exigirSessao } from '../middlewares/autenticacao'
 
 /** Assinaturas (Asaas) e webhook idempotente (Onda 4 / B13). */
@@ -216,7 +217,8 @@ assinaturasRoutes.post('/webhook', async (c) => {
   if (!token) {
     throw new AppError('CONFIG_AUSENTE', 'Servidor sem token de webhook configurado.', 500)
   }
-  if (c.req.header('asaas-access-token') !== token) {
+  const recebido = c.req.header('asaas-access-token')
+  if (!recebido || !segredosIguais(recebido, token)) {
     throw new AppError('WEBHOOK_NAO_AUTORIZADO', 'Token de webhook inválido.', 401)
   }
 

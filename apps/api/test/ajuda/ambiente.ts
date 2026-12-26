@@ -6,6 +6,7 @@ import type { Env } from '../../src/env'
 import type { AppEnv } from '../../src/tipos'
 
 const DIR_MIGRACOES = fileURLToPath(new URL('../../migrations/', import.meta.url))
+const DIR_SEEDS = fileURLToPath(new URL('../../seeds/', import.meta.url))
 
 /**
  * Divide o SQL de uma migração em comandos individuais. O `exec()` do D1 é
@@ -37,7 +38,10 @@ const SEGREDO_TESTE = 'segredo-de-teste-onda-2'
 
 /**
  * Sobe um Miniflare com D1 e R2 locais e aplica, em ordem, todas as migrações
- * de `apps/api/migrations`. O `env` devolvido é injetado em `app.request`.
+ * de `apps/api/migrations` e, em seguida, os seeds de `apps/api/seeds` (dados
+ * fictícios e senhas de demonstração). O `env` devolvido é injetado em
+ * `app.request`. Só os testes e o `wrangler dev` local carregam `seeds/`: o
+ * deploy de produção aplica apenas `migrations/` (ver `db:migrate:remote`).
  */
 export async function criarAmbiente(): Promise<Ambiente> {
   const mf = new Miniflare({
@@ -51,13 +55,18 @@ export async function criarAmbiente(): Promise<Ambiente> {
   const db = (await mf.getD1Database('DB')) as unknown as Env['DB']
   const bucket = (await mf.getR2Bucket('BUCKET')) as unknown as Env['BUCKET']
 
-  const arquivos = (await readdir(DIR_MIGRACOES)).filter((nome) => nome.endsWith('.sql')).sort()
-  for (const nome of arquivos) {
-    const sql = await readFile(new URL(`../../migrations/${nome}`, import.meta.url), 'utf8')
-    for (const comando of dividirSql(sql)) {
-      await db.prepare(comando).run()
+  const aplicarPasta = async (diretorio: string, prefixoRelativo: string): Promise<void> => {
+    const arquivos = (await readdir(diretorio)).filter((nome) => nome.endsWith('.sql')).sort()
+    for (const nome of arquivos) {
+      const sql = await readFile(new URL(`${prefixoRelativo}${nome}`, import.meta.url), 'utf8')
+      for (const comando of dividirSql(sql)) {
+        await db.prepare(comando).run()
+      }
     }
   }
+
+  await aplicarPasta(DIR_MIGRACOES, '../../migrations/')
+  await aplicarPasta(DIR_SEEDS, '../../seeds/')
 
   const env = {
     ENVIRONMENT: 'test',
@@ -97,7 +106,7 @@ export async function entrarComo(
   return cookie.split(';')[0] ?? ''
 }
 
-/** Email do dono de cada loja do seed (migração 0002). */
+/** Email do dono de cada loja do seed (seeds/dados_ficticios.sql). */
 export const DONO_AMIGO_FIEL = 'dono@amigofiel.com.br'
 export const DONO_BOI_FORTE = 'dono@boiforte.com.br'
 /** Email do administrador da plataforma (sem loja) do seed. */
