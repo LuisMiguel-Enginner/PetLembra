@@ -63,17 +63,26 @@ export const STATUS_LOJA = {
 } as const
 export type StatusLoja = (typeof STATUS_LOJA)[keyof typeof STATUS_LOJA]
 
-/** Planos de assinatura oferecidos (valores provisórios, ainda a confirmar). */
+/** Planos de assinatura oferecidos . */
 export const PLANOS = {
   ESSENCIAL: 'essencial',
   PRO: 'pro'
 } as const
 export type Plano = (typeof PLANOS)[keyof typeof PLANOS]
 
-/** Valor mensal provisório de cada plano, em centavos (R$ 49 a R$ 99). */
+/** Valor mensal de cada plano, em centavos. */
 export const VALOR_PLANOS: Record<Plano, number> = {
-  [PLANOS.ESSENCIAL]: 4900,
-  [PLANOS.PRO]: 9900
+  [PLANOS.ESSENCIAL]: 10_000,
+  [PLANOS.PRO]: 16_500
+}
+
+/** O que muda entre os planos. `null` = sem limite. Sem assinatura (teste), vale o Pro. */
+export const LIMITES_PLANOS: Record<
+  Plano,
+  { usuarios: number | null; animais: number | null; mesesCalendario: number }
+> = {
+  [PLANOS.ESSENCIAL]: { usuarios: 2, animais: 500, mesesCalendario: 2 },
+  [PLANOS.PRO]: { usuarios: null, animais: null, mesesCalendario: 12 }
 }
 
 /** Dias de teste grátis concedidos na primeira assinatura. */

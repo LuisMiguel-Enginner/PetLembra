@@ -46,8 +46,23 @@ export const exigirSessao = createMiddleware<AppEnv>(async (c, next) => {
     .first<LinhaLoja>()
 
   if (!linhaLoja) throw naoAutenticado('Loja da sessão não encontrada.')
-  if (linhaLoja.status !== 'ativa') {
-    throw new AppError('LOJA_INATIVA', 'A loja está bloqueada ou cancelada.', 403)
+  // Entrar, preencher o CNPJ e pagar ficam abertos mesmo sem pagamento.
+  const livre = /^\/api\/v1\/(auth|assinaturas|lojas)(\/|$)/.test(c.req.path)
+  if (!livre) {
+    if (linhaLoja.status !== 'ativa') {
+      throw new AppError('LOJA_INATIVA', 'A loja está bloqueada ou cancelada.', 403)
+    }
+    if (c.env.COBRANCA_OBRIGATORIA !== 'nao') {
+      const paga = await c.env.DB.prepare(
+        `SELECT 1 FROM assinaturas WHERE loja_id = ?
+            AND (status = 'ativa' OR (status = 'teste' AND trial_ate >= ?))`
+      )
+        .bind(usuario.lojaId, new Date().toISOString().slice(0, 10))
+        .first()
+      if (!paga) {
+        throw new AppError('PAGAMENTO_PENDENTE', 'Assine um plano e pague para usar o sistema.', 403)
+      }
+    }
   }
 
   c.set('usuario', usuario)

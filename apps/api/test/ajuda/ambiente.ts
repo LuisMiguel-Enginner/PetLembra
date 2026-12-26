@@ -66,10 +66,10 @@ export async function criarAmbiente(
 
   const env = {
     ENVIRONMENT: 'test',
+    COBRANCA_OBRIGATORIA: 'nao',
     API_VERSION: 'v1',
     APP_URL: 'http://localhost:3000',
     JWT_SECRET: SEGREDO_TESTE,
-    ASAAS_API_KEY: 'chave-de-teste',
     ASAAS_WEBHOOK_TOKEN: 'token-de-teste',
     DB: db,
     BUCKET: bucket

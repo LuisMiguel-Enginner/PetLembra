@@ -15,6 +15,8 @@ import { exigirPerfil, exigirSessao } from '../middlewares/autenticacao'
 
 import { enviarEmail } from '../lib/email'
 
+import { limiteDoPlano, limitesDaLoja } from '../lib/plano'
+
 export const usuariosRoutes = new Hono<AppEnv>()
 
 /** Gestão de equipe é restrita ao dono; a rota exige sessão válida. */
@@ -53,6 +55,18 @@ usuariosRoutes.post('/convites', async (c) => {
     .bind(email)
     .first()
   if (existente) throw new AppError('EMAIL_EM_USO', 'Este e-mail já está cadastrado.', 409)
+
+  const { usuarios: maximo } = await limitesDaLoja(c.env.DB, lojaId)
+  if (maximo !== null) {
+    // Convites ainda válidos também ocupam vaga.
+    const uso = await c.env.DB.prepare(
+      `SELECT (SELECT COUNT(*) FROM usuarios WHERE loja_id = ?1 AND ativo = 1)
+            + (SELECT COUNT(*) FROM convites WHERE loja_id = ?1 AND usado_em IS NULL AND expira_em > ?2) AS n`
+    )
+      .bind(lojaId, new Date().toISOString())
+      .first<{ n: number }>()
+    if ((uso?.n ?? 0) >= maximo) throw limiteDoPlano(`Seu plano permite ${maximo} usuários.`)
+  }
 
   const token = gerarToken()
   const tokenHash = await hashToken(token)

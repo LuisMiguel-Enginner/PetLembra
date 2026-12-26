@@ -26,6 +26,8 @@ import {
 } from '../lib/banco'
 import { exigirSessao } from '../middlewares/autenticacao'
 
+import { limiteDoPlano, limitesDaLoja } from '../lib/plano'
+
 export const animaisRoutes = new Hono<AppEnv>()
 
 animaisRoutes.use('*', exigirSessao)
@@ -120,6 +122,14 @@ animaisRoutes.post('/', async (c) => {
     .bind(dados.tutorId, lojaId)
     .first()
   if (!tutor) throw validacao({ campos: { tutorId: 'Tutor não encontrado nesta loja.' } })
+
+  const { animais: maximo } = await limitesDaLoja(c.env.DB, lojaId)
+  if (maximo !== null) {
+    const uso = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM animais WHERE loja_id = ? AND ativo = 1')
+      .bind(lojaId)
+      .first<{ n: number }>()
+    if ((uso?.n ?? 0) >= maximo) throw limiteDoPlano(`Seu plano permite ${maximo} animais.`)
+  }
 
   const id = crypto.randomUUID()
   const agora = agoraIso()

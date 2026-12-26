@@ -56,6 +56,16 @@ import {
 } from '@petlembra/shared'
 
 /** Erro de API já traduzido para uma mensagem amigável em português. */
+export interface ItemCalendario {
+  cicloId: string
+  animalId: string
+  animal: string
+  tutor: string
+  produto: string
+  dataContato: string
+  dataVencimento: string
+}
+
 export class ErroApi extends Error {
   readonly codigo: string
   readonly detalhes?: unknown
@@ -256,6 +266,9 @@ export function criarClienteApi(apiBase: string, fetcher: typeof $fetch = $fetch
       pedir<Evento>('/eventos/estorno', { metodo: 'POST', corpo: dados }),
 
     // Fila do dia (Onda 3, B10).
+    buscarCalendario: (mes: string) =>
+      pedir<{ mes: string; itens: ItemCalendario[] }>(`/fila/calendario?mes=${mes}`),
+
     buscarFila: (data?: string) =>
       pedir<RespostaFila>('/fila', { query: data ? { data } : {} }),
 
@@ -301,7 +314,7 @@ export function criarClienteApi(apiBase: string, fetcher: typeof $fetch = $fetch
     // Assinatura da loja (Onda 4, B13).
     buscarAssinatura: () => pedir<Assinatura>('/assinaturas/atual'),
     escolherPlano: (dados: EscolherPlano) =>
-      pedir<Assinatura>('/assinaturas/escolher', { metodo: 'POST', corpo: dados }),
+      pedir<Assinatura & { linkPagamento?: string }>('/assinaturas/escolher', { metodo: 'POST', corpo: dados }),
 
     // Painel do admin da plataforma (Onda 4, B13 + F14).
     listarLojasPlataforma: () => pedir<ListaLojasPlataforma>('/plataforma/lojas'),

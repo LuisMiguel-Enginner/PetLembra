@@ -18,6 +18,10 @@ export interface Env {
   JWT_SECRET?: string
   RESEND_API_KEY?: string
   EMAIL_REMETENTE?: string
+  /** Use "nao" só em testes: libera lojas sem pagamento. */
+  COBRANCA_OBRIGATORIA?: string
   ASAAS_API_KEY?: string
+  /** Sandbox: https://api-sandbox.asaas.com/v3 */
+  ASAAS_BASE_URL?: string
   ASAAS_WEBHOOK_TOKEN?: string
 }

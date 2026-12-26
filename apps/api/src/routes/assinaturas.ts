@@ -1,6 +1,5 @@
 import { Hono, type Context } from 'hono'
 import {
-  DIAS_TESTE_GRATIS,
   EscolherPlanoSchema,
   EVENTOS_ASSINATURA,
   PLANOS,
@@ -16,7 +15,7 @@ import {
 import type { AppEnv } from '../tipos'
 import { AppError, naoEncontrado } from '../lib/errors'
 import { agoraIso, corpoJson, validar } from '../lib/validar'
-import { hojeSaoPaulo, somarDias } from '../lib/datas'
+import { hojeSaoPaulo } from '../lib/datas'
 import { COLUNAS_ASSINATURA, mapearAssinatura, type LinhaAssinatura } from '../lib/banco'
 import { registrarAuditoria } from '../lib/auditoria'
 import { exigirPerfil, exigirSessao } from '../middlewares/autenticacao'
@@ -40,61 +39,66 @@ async function carregarAssinatura(
     .first<LinhaAssinatura>()
 }
 
-/**
- * Cria (ou reaproveita) o cliente e a assinatura no Asaas e guarda os ids
- * externos. Só roda em produção com `ASAAS_API_KEY` configurada; em
- * desenvolvimento e teste a cobrança fica apenas local (ver PENDENCIAS.md).
- */
-async function sincronizarComAsaas(c: Context<AppEnv>, lojaId: string, plano: Plano): Promise<void> {
-  const chave = c.env.ASAAS_API_KEY
-  if (c.env.ENVIRONMENT !== 'production' || !chave) return
-
-  const loja = c.get('loja')
-  const cabecalhos = { 'content-type': 'application/json', access_token: chave }
-  const valorReais = VALOR_PLANOS[plano] / 100
-
-  try {
-    const cliente = await fetch(`${ASAAS_BASE}/customers`, {
-      method: 'POST',
-      headers: cabecalhos,
-      body: JSON.stringify({
-        name: loja.nome,
-        email: loja.email,
-        cpfCnpj: loja.cnpj
-      })
-    }).then((r) => r.json() as Promise<{ id?: string }>)
-
-    const proximoVencimento = hojeSaoPaulo()
-    const assinatura = await fetch(`${ASAAS_BASE}/subscriptions`, {
-      method: 'POST',
-      headers: cabecalhos,
-      body: JSON.stringify({
-        customer: cliente.id,
-        billingType: 'BOLETO',
-        nextDueDate: proximoVencimento,
-        value: valorReais,
-        cycle: 'MONTHLY',
-        description: `PetLembra — plano ${plano}`
-      })
-    }).then((r) => r.json() as Promise<{ id?: string }>)
-
-    await c.env.DB.prepare(
-      `UPDATE assinaturas
-          SET cliente_id_externo = ?, assinatura_id_externo = ?, atualizado_em = ?
-        WHERE loja_id = ?`
-    )
-      .bind(cliente.id ?? null, assinatura.id ?? null, agoraIso(), lojaId)
-      .run()
-  } catch (erro) {
-    // Falha de integração não impede o uso local; registra sem dados pessoais.
-    console.error(
-      JSON.stringify({
-        nivel: 'erro',
-        evento: 'asaas_sincronizar',
-        mensagem: erro instanceof Error ? erro.message : 'falha'
-      })
-    )
+/** Chamada ao Asaas. Erro vira mensagem para o dono, sem dados pessoais no log. */
+async function asaas<T>(c: Context<AppEnv>, caminho: string, metodo = 'GET', corpo?: unknown): Promise<T> {
+  const resposta = await fetch(`${c.env.ASAAS_BASE_URL ?? ASAAS_BASE}${caminho}`, {
+    method: metodo,
+    headers: {
+      'content-type': 'application/json',
+      'user-agent': 'PetLembra',
+      access_token: c.env.ASAAS_API_KEY ?? ''
+    },
+    body: corpo ? JSON.stringify(corpo) : undefined
+  }).catch(() => null)
+  if (!resposta?.ok) {
+    console.error(JSON.stringify({ nivel: 'erro', evento: 'asaas', status: resposta?.status, caminho: caminho.split('/')[1] }))
+    throw new AppError('COBRANCA_INDISPONIVEL', 'Não foi possível gerar a cobrança. Confira o CPF/CNPJ da loja e tente de novo.', 502)
   }
+  return resposta.json() as Promise<T>
+}
+
+/**
+ * Cria a assinatura mensal no Asaas com a 1ª cobrança vencendo hoje, ou atualiza
+ * o valor da que já existe. Devolve a página de pagamento da cobrança em aberto.
+ * Sem `ASAAS_API_KEY` (desenvolvimento) a assinatura fica só local.
+ */
+async function cobrar(c: Context<AppEnv>, linhaId: string, plano: Plano): Promise<string | undefined> {
+  if (!c.env.ASAAS_API_KEY) return undefined
+  const loja = c.get('loja')
+  const atual = await c.env.DB.prepare('SELECT assinatura_id_externo AS id FROM assinaturas WHERE id = ?')
+    .bind(linhaId)
+    .first<{ id: string | null }>()
+  const value = VALOR_PLANOS[plano] / 100
+  const description = `PetLembra — plano ${plano}`
+  let id = atual?.id
+
+  if (id) {
+    await asaas(c, `/subscriptions/${id}`, 'PUT', { value, description, updatePendingPayments: true })
+  } else {
+    if (!loja.cnpj) {
+      throw new AppError('CNPJ_AUSENTE', 'Preencha o CPF ou CNPJ da loja em Configurações antes de assinar.', 400)
+    }
+    const cliente = await asaas<{ id: string }>(c, '/customers', 'POST', {
+      name: loja.nome,
+      email: loja.email,
+      cpfCnpj: loja.cnpj
+    })
+    const criada = await asaas<{ id: string }>(c, '/subscriptions', 'POST', {
+      customer: cliente.id,
+      billingType: 'UNDEFINED', // o cliente escolhe Pix, boleto ou cartão
+      nextDueDate: hojeSaoPaulo(),
+      value,
+      cycle: 'MONTHLY',
+      description
+    })
+    id = criada.id
+    await c.env.DB.prepare('UPDATE assinaturas SET cliente_id_externo = ?, assinatura_id_externo = ? WHERE id = ?')
+      .bind(cliente.id, id, linhaId)
+      .run()
+  }
+
+  const cobrancas = await asaas<{ data: { status: string; invoiceUrl: string }[] }>(c, `/subscriptions/${id}/payments`)
+  return cobrancas.data.find((cobranca) => cobranca.status === 'PENDING' || cobranca.status === 'OVERDUE')?.invoiceUrl
 }
 
 /** GET /assinaturas/atual — assinatura da loja da sessão (404 se não houver). */
@@ -105,8 +109,8 @@ assinaturasRoutes.get('/atual', exigirSessao, async (c) => {
 })
 
 /**
- * POST /assinaturas/escolher — escolhe o plano. Sem assinatura prévia, cria a
- * assinatura em teste grátis (14 dias). Restrito ao dono.
+ * POST /assinaturas/escolher — escolhe o plano. A 1ª cobrança vence
+ * no mesmo dia e as seguintes todo mês. Restrito ao dono.
  */
 assinaturasRoutes.post('/escolher', exigirSessao, exigirPerfil('dono'), async (c) => {
   const { plano } = validar(EscolherPlanoSchema, await corpoJson(c))
@@ -122,27 +126,19 @@ assinaturasRoutes.post('/escolher', exigirSessao, exigirPerfil('dono'), async (c
       .bind(plano, valorCentavos, agora, existente.id)
       .run()
   } else {
-    const trialAte = somarDias(hojeSaoPaulo(), DIAS_TESTE_GRATIS)
+    // Sem teste grátis: fica aguardando o 1º pagamento, confirmado pelo webhook.
     await c.env.DB.prepare(
       `INSERT INTO assinaturas
-         (id, loja_id, provedor, plano, valor_centavos, status, trial_ate, proximo_vencimento, criado_em, atualizado_em)
-       VALUES (?, ?, 'asaas', ?, ?, ?, ?, ?, ?, ?)`
+         (id, loja_id, provedor, plano, valor_centavos, status, proximo_vencimento, criado_em, atualizado_em)
+       VALUES (?, ?, 'asaas', ?, ?, ?, ?, ?, ?)`
     )
-      .bind(
-        crypto.randomUUID(),
-        lojaId,
-        plano,
-        valorCentavos,
-        STATUS_ASSINATURA.TESTE,
-        trialAte,
-        trialAte,
-        agora,
-        agora
-      )
+      .bind(crypto.randomUUID(), lojaId, plano, valorCentavos, STATUS_ASSINATURA.INADIMPLENTE, hojeSaoPaulo(), agora, agora)
       .run()
   }
 
-  await sincronizarComAsaas(c, lojaId, plano)
+  const gravada = await carregarAssinatura(c.env.DB, lojaId)
+  if (!gravada) throw naoEncontrado('Assinatura não encontrada.')
+  const linkPagamento = await cobrar(c, gravada.id, plano)
 
   await registrarAuditoria(c.env.DB, {
     lojaId,
@@ -154,7 +150,7 @@ assinaturasRoutes.post('/escolher', exigirSessao, exigirPerfil('dono'), async (c
 
   const linha = await carregarAssinatura(c.env.DB, lojaId)
   if (!linha) throw naoEncontrado('Assinatura não encontrada.')
-  return c.json<Assinatura>(mapearAssinatura(linha))
+  return c.json<Assinatura & { linkPagamento?: string }>({ ...mapearAssinatura(linha), linkPagamento })
 })
 
 /** Aplica o efeito de um evento do Asaas à assinatura e à loja correlacionadas. */
@@ -174,6 +170,7 @@ async function aplicarEvento(
   let statusLoja: StatusLoja
   switch (tipo) {
     case EVENTOS_ASSINATURA.PAGAMENTO_RECEBIDO:
+    case 'PAYMENT_CONFIRMED': // cartão aprovado
       statusAssinatura = STATUS_ASSINATURA.ATIVA
       statusLoja = STATUS_LOJA.ATIVA
       break

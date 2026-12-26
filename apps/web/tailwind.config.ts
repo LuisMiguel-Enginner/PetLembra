@@ -13,7 +13,13 @@ export default {
         lima: '#cfa760',
         nevoa: '#f7f5f0',
         tinta: '#171f1c',
-        telha: '#a83c12'
+        telha: '#a83c12',
+        // Nomes usados por telas e componentes, na paleta da marca.
+        giz: '#f7f5f0',
+        indigo: '#14322b',
+        gema: '#cfa760',
+        coral: '#eaa48c',
+        menta: '#bcd9c8'
       },
       fontFamily: {
         titulo: ['"Bricolage Grotesque"', 'ui-sans-serif', 'system-ui', 'sans-serif'],

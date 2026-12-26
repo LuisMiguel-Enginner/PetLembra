@@ -100,3 +100,10 @@ describe('GET /fila', () => {
     expect(res.status).toBe(401)
   })
 })
+
+describe('GET /fila/calendario', () => {
+  it('recusa quem não está logado', async () => {
+    const res = await app.request('/api/v1/fila/calendario', {}, ambiente.env)
+    expect(res.status).toBe(401)
+  })
+})

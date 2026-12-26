@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { onMounted, watch } from 'vue'
+import { useApi } from '~/composables/useApi'
 import AppMenuLateral from '~/components/AppMenuLateral.vue'
 import AppBarraInferior from '~/components/AppBarraInferior.vue'
 import Botao from '~/components/ui/Botao.vue'
@@ -10,6 +12,21 @@ async function encerrarSessao() {
   await sair()
   return navigateTo('/entrar')
 }
+
+/** Sem pagamento, qualquer tela da loja leva para a assinatura. */
+const rotaAtual = useRoute()
+const apiCobranca = useApi()
+async function conferirPagamento() {
+  if (['/assinatura', '/configuracoes'].includes(rotaAtual.path)) return
+  try {
+    await apiCobranca.buscarFila()
+  } catch (erro) {
+    const codigo = (erro as { codigo?: string }).codigo
+    if (codigo === 'PAGAMENTO_PENDENTE' || codigo === 'LOJA_INATIVA') await navigateTo('/assinatura')
+  }
+}
+onMounted(conferirPagamento)
+watch(() => rotaAtual.path, conferirPagamento)
 </script>
 
 <template>

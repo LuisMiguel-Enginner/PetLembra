@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { beneficiosDoPlano } from '~/utils/planos'
 import Logo from '~/components/Logo.vue'
 import { computed, ref } from 'vue'
 import Plaqueta from '~/components/Plaqueta.vue'
@@ -9,7 +10,6 @@ import {
   compararDatas,
   estadoPlaqueta,
   formatarDataCompleta,
-  formatarDiaMes,
   hojeSaoPaulo,
   somarDias
 } from '~/utils/datas'
@@ -177,14 +177,24 @@ function irParaCadastro() {
         <h2 class="font-titulo text-2xl font-bold tracking-tight">Preço</h2>
         <p class="font-texto text-nevoa/80">
           Planos de {{ formatarValor(VALOR_PLANOS[PLANOS.ESSENCIAL]) }} a
-          {{ formatarValor(VALOR_PLANOS[PLANOS.PRO]) }} por mês, com teste grátis.
+          {{ formatarValor(VALOR_PLANOS[PLANOS.PRO]) }} por mês.
         </p>
         <ul class="flex flex-col gap-1 font-texto text-sm text-nevoa/80">
-          <li>Essencial — {{ formatarValor(VALOR_PLANOS[PLANOS.ESSENCIAL]) }} por mês</li>
-          <li>Pro — {{ formatarValor(VALOR_PLANOS[PLANOS.PRO]) }} por mês</li>
+          <li>
+            <strong>Essencial — {{ formatarValor(VALOR_PLANOS[PLANOS.ESSENCIAL]) }} por mês</strong>
+            <ul class="list-disc pl-5">
+              <li v-for="item in beneficiosDoPlano(PLANOS.ESSENCIAL)" :key="item">{{ item }}</li>
+            </ul>
+          </li>
+          <li>
+            <strong>Pro — {{ formatarValor(VALOR_PLANOS[PLANOS.PRO]) }} por mês</strong>
+            <ul class="list-disc pl-5">
+              <li v-for="item in beneficiosDoPlano(PLANOS.PRO)" :key="item">{{ item }}</li>
+            </ul>
+          </li>
         </ul>
         <p class="font-texto text-xs text-nevoa/60">
-          Valores provisórios, sujeitos a confirmação.
+          Cobrança mensal.
         </p>
 
         <div class="mt-2 flex flex-wrap gap-3">

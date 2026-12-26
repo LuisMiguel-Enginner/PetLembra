@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../src/app'
 import {
   criarAmbiente,
@@ -59,7 +59,7 @@ describe('GET /assinaturas/atual', () => {
 })
 
 describe('POST /assinaturas/escolher', () => {
-  it('cria a assinatura em teste grátis quando a loja não tem nenhuma', async () => {
+  it('cria a assinatura aguardando o 1º pagamento', async () => {
     const res = await app.request(
       '/api/v1/assinaturas/escolher',
       { ...json({ plano: 'pro' }), headers: { 'content-type': 'application/json', cookie: cookieBoi } },
@@ -68,9 +68,9 @@ describe('POST /assinaturas/escolher', () => {
     expect(res.status).toBe(200)
     const assinatura = (await res.json()) as RespostaAssinatura
     expect(assinatura.plano).toBe('pro')
-    expect(assinatura.valorCentavos).toBe(9900)
-    expect(assinatura.status).toBe('teste')
-    expect(assinatura.trialAte).toBeTruthy()
+    expect(assinatura.valorCentavos).toBe(16500)
+    expect(assinatura.status).toBe('inadimplente')
+    expect(assinatura.trialAte).toBeFalsy()
   })
 
   it('atualiza o plano de uma assinatura existente', async () => {
@@ -82,7 +82,37 @@ describe('POST /assinaturas/escolher', () => {
     expect(res.status).toBe(200)
     const assinatura = (await res.json()) as RespostaAssinatura
     expect(assinatura.plano).toBe('pro')
-    expect(assinatura.valorCentavos).toBe(9900)
+    expect(assinatura.valorCentavos).toBe(16500)
+  })
+
+  it('com o Asaas configurado, cobra hoje e devolve o link de pagamento', async () => {
+    const enviados: { url: string; corpo?: string }[] = []
+    vi.stubGlobal('fetch', async (url: string, opcoes?: { body?: string }) => {
+      enviados.push({ url, corpo: opcoes?.body })
+      return Response.json(
+        url.endsWith('/payments')
+          ? { data: [{ status: 'PENDING', invoiceUrl: 'https://asaas.test/i/1' }] }
+          : { id: url.endsWith('/customers') ? 'cus_1' : 'sub_1' }
+      )
+    })
+    await ambiente.env.DB.prepare("UPDATE lojas SET cnpj = '12345678000190'").run()
+    const res = await app.request(
+      '/api/v1/assinaturas/escolher',
+      { ...json({ plano: 'pro' }), headers: { 'content-type': 'application/json', cookie: cookieBoi } },
+      { ...ambiente.env, ASAAS_API_KEY: 'chave-de-teste' }
+    )
+    vi.unstubAllGlobals()
+    expect(res.status).toBe(200)
+    expect(((await res.json()) as { linkPagamento: string }).linkPagamento).toBe('https://asaas.test/i/1')
+    expect(JSON.parse(enviados[1]!.corpo!)).toMatchObject({ value: 165, cycle: 'MONTHLY' })
+  })
+
+  it('bloqueia a loja que não pagou, mas deixa abrir a assinatura', async () => {
+    const env = { ...ambiente.env, COBRANCA_OBRIGATORIA: 'sim' }
+    const pedir = (caminho: string) => app.request(caminho, { headers: { cookie: cookieBoi } }, env)
+    expect((await pedir('/api/v1/fila')).status).toBe(403)
+    expect((await pedir('/api/v1/assinaturas/atual')).status).toBe(200)
+    expect((await pedir('/api/v1/auth/sessao')).status).toBe(200)
   })
 
   it('rejeita plano inválido com 422', async () => {

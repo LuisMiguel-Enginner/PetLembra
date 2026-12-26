@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CalendarioMes from '~/components/CalendarioMes.vue'
 import { computed, ref } from 'vue'
 import Plaqueta from '~/components/Plaqueta.vue'
 import Aviso from '~/components/ui/Aviso.vue'
@@ -36,6 +37,7 @@ const dias = computed(() => data.value?.regua.dias ?? [])
 const itens = computed(() => data.value?.itens ?? [])
 
 const ultimaCompra = useState<{ id: string; animal: string } | null>('ultima-compra', () => null)
+const calendarioAberto = ref(false)
 const erroDesfazer = ref('')
 
 async function desfazerCompra() {
@@ -120,6 +122,10 @@ function voltarParaHoje() {
           </span>
         </button>
       </div>
+      <Botao variante="fantasma" :aria-expanded="calendarioAberto" @click="calendarioAberto = !calendarioAberto">
+        {{ calendarioAberto ? 'Recolher calendário' : 'Expandir calendário' }}
+      </Botao>
+      <CalendarioMes v-if="calendarioAberto" />
     </section>
 
     <!-- Fila de plaquetas, atrasados primeiro. -->

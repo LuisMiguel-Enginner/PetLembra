@@ -22,6 +22,8 @@ import {
   type LinhaProduto,
   type LinhaTutor
 } from '../lib/banco'
+import { limiteDoPlano, limitesDaLoja } from '../lib/plano'
+import { AppError } from '../lib/errors'
 import { exigirSessao } from '../middlewares/autenticacao'
 
 export const filaRoutes = new Hono<AppEnv>()
@@ -109,4 +111,34 @@ filaRoutes.get('/', async (c) => {
     total: itens.length
   }
   return c.json(resposta)
+})
+
+/** GET /fila/calendario?mes=AAAA-MM — quem chamar e o que vence em cada dia do mês. */
+filaRoutes.get('/calendario', async (c) => {
+  const mes = c.req.query('mes') ?? hojeSaoPaulo().slice(0, 7)
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) throw new AppError('VALIDACAO', 'Mês inválido.', 400)
+  const lojaId = c.get('loja').id
+
+  const emMeses = (m: string) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7))
+  const { mesesCalendario } = await limitesDaLoja(c.env.DB, lojaId)
+  if (emMeses(mes) - emMeses(hojeSaoPaulo()) > mesesCalendario) {
+    throw limiteDoPlano(`Seu plano mostra ${mesesCalendario} meses à frente.`)
+  }
+
+  const { results } = await c.env.DB.prepare(
+    `SELECT c.id AS cicloId, c.data_contato AS dataContato, c.vencimento AS dataVencimento,
+            a.id AS animalId, a.nome AS animal, t.nome AS tutor, p.nome AS produto
+       FROM ciclos c
+       JOIN animais a ON a.id = c.animal_id
+       JOIN tutores t ON t.id = a.tutor_id
+       JOIN produtos p ON p.id = c.produto_id
+      WHERE c.loja_id = ? AND c.status = 'aberto'
+        AND a.ativo = 1 AND t.ativo = 1 AND t.consentimento = 1
+        AND substr(c.data_contato, 1, 7) = ?
+      ORDER BY c.data_contato, a.nome`
+  )
+    .bind(lojaId, mes)
+    .all()
+
+  return c.json({ mes, itens: results })
 })

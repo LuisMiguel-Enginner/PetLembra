@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { beneficiosDoPlano } from '~/utils/planos'
 import { computed, ref } from 'vue'
 import Aviso from '~/components/ui/Aviso.vue'
 import Botao from '~/components/ui/Botao.vue'
@@ -43,7 +44,8 @@ async function escolher(plano: Plano) {
   erroEscolha.value = ''
   escolhendo.value = plano
   try {
-    await api.escolherPlano({ plano })
+    const { linkPagamento } = await api.escolherPlano({ plano })
+    if (linkPagamento) return window.location.assign(linkPagamento)
     await refresh()
   } catch (erro) {
     erroEscolha.value =
@@ -61,7 +63,7 @@ const planos = [
 const rotulosStatus: Record<StatusAssinatura, { selo: string; estado: 'em_dia' | 'chamar_hoje' | 'atrasado' }> = {
   [STATUS_ASSINATURA.TESTE]: { selo: 'Teste grátis', estado: 'chamar_hoje' },
   [STATUS_ASSINATURA.ATIVA]: { selo: 'Ativa', estado: 'em_dia' },
-  [STATUS_ASSINATURA.INADIMPLENTE]: { selo: 'Em atraso', estado: 'atrasado' },
+  [STATUS_ASSINATURA.INADIMPLENTE]: { selo: 'Aguardando pagamento', estado: 'atrasado' },
   [STATUS_ASSINATURA.CANCELADA]: { selo: 'Cancelada', estado: 'atrasado' }
 }
 
@@ -143,7 +145,7 @@ function formatarValor(centavos: number): string {
         tom="vazio"
         titulo="Sua loja ainda não tem um plano"
       >
-        Escolha um plano abaixo para ativar os lembretes. Os primeiros dias são por nossa conta.
+        Escolha um plano abaixo para ativar os lembretes. A primeira mensalidade é paga na hora.
       </EstadoBicho>
 
       <!-- Escolha de plano -->
@@ -169,9 +171,12 @@ function formatarValor(centavos: number): string {
               {{ formatarValor(VALOR_PLANOS[plano.valor]) }}
               <span class="font-texto text-sm font-normal text-tinta/60">/mês</span>
             </p>
+            <ul class="list-disc pl-5 text-sm">
+              <li v-for="item in beneficiosDoPlano(plano.valor)" :key="item">{{ item }}</li>
+            </ul>
             <div class="mt-auto pt-2">
               <Botao
-                v-if="assinatura?.plano === plano.valor"
+                v-if="assinatura?.plano === plano.valor && !emAtraso"
                 variante="fantasma"
                 :desabilitado="true"
                 largura-total
@@ -186,14 +191,14 @@ function formatarValor(centavos: number): string {
                 :carregando="escolhendo === plano.valor"
                 @click="escolher(plano.valor)"
               >
-                Escolher {{ plano.nome }}
+                {{ assinatura?.plano === plano.valor ? 'Pagar agora' : `Escolher ${plano.nome}` }}
               </Botao>
             </div>
           </div>
         </div>
 
         <p class="mt-3 font-texto text-xs text-tinta/50">
-          Valores provisórios. A cobrança é feita mensalmente.
+          A cobrança é feita mensalmente.
         </p>
       </section>
     </template>
