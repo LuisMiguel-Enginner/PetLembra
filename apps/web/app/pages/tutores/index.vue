@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AcoesTutor from '~/components/AcoesTutor.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import RostoAnimal from '~/components/RostoAnimal.vue'
 import EstadoBicho from '~/components/EstadoBicho.vue'
@@ -248,6 +249,8 @@ async function salvarAnimal() {
             :texto="tutor.consentimento ? 'Avisar: sim' : 'Avisar: não'"
           />
         </div>
+
+        <AcoesTutor :tutor="tutor" @mudou="refresh()" />
 
         <!-- Animais do tutor em miniatura (mini-medalhas). -->
         <p

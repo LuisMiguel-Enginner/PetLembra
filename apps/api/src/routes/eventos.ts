@@ -362,6 +362,23 @@ eventosRoutes.post('/estorno', async (c) => {
     .bind(agoraIso(), lojaId, origem.id)
     .run()
 
+  // A compra válida mais recente volta a mandar no próximo aviso.
+  const anterior = await c.env.DB.prepare(
+    `SELECT id, data FROM eventos
+      WHERE loja_id = ? AND animal_id = ? AND produto_id = ? AND natureza <> ?
+        AND id NOT IN (SELECT evento_origem_id FROM eventos WHERE evento_origem_id IS NOT NULL)
+      ORDER BY data DESC, criado_em DESC LIMIT 1`
+  )
+    .bind(lojaId, origem.animal_id, origem.produto_id, NATUREZAS_EVENTO.ESTORNO)
+    .first<{ id: string; data: string }>()
+  if (anterior) {
+    await aplicarCicloDoEvento(c, {
+      ...anterior,
+      animalId: origem.animal_id,
+      produtoId: origem.produto_id
+    })
+  }
+
   const evento: Evento = {
     id,
     lojaId,

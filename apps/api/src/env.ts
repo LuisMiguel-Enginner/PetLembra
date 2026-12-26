@@ -16,6 +16,8 @@ export interface Env {
 
   // Segredos (via `wrangler secret put`, nunca no repositório).
   JWT_SECRET?: string
+  RESEND_API_KEY?: string
+  EMAIL_REMETENTE?: string
   ASAAS_API_KEY?: string
   ASAAS_WEBHOOK_TOKEN?: string
 }

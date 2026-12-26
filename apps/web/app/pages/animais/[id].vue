@@ -15,6 +15,26 @@ import { TIPOS_EVENTO, type Produto } from '@petlembra/shared'
 definePageMeta({ layout: 'padrao' })
 
 const rota = useRoute()
+const novoNome = ref('')
+const aEstornar = ref('')
+const erroAcao = ref('')
+
+async function executar(acao: () => Promise<unknown>) {
+  erroAcao.value = ''
+  try {
+    await acao()
+    novoNome.value = aEstornar.value = ''
+    await refresh()
+  } catch (e) {
+    erroAcao.value = e instanceof Error ? e.message : 'Não foi possível concluir.'
+  }
+}
+
+/** Só compra normal ainda não estornada pode ser estornada. */
+const podeEstornar = (evento: { id: string; natureza: string }) =>
+  evento.natureza !== 'estorno' &&
+  !linhaDoTempo.value.some((outro) => outro.eventoOrigemId === evento.id)
+
 const id = rota.params.id as string
 const api = useApi()
 const { loja } = useSessao()
@@ -142,6 +162,14 @@ async function confirmarCompra() {
 
 <template>
   <div class="flex flex-col gap-6">
+    <details v-if="ficha" class="order-last">
+      <summary class="min-h-[44px] cursor-pointer text-sm font-medium text-verde">Corrigir o nome do animal</summary>
+      <div class="flex max-w-sm flex-col gap-2">
+        <Campo v-model="novoNome" rotulo="Nome correto" />
+        <Botao :desabilitado="!novoNome.trim()" @click="executar(() => api.atualizarAnimal(id, { nome: novoNome }))">Salvar nome</Botao>
+        <p v-if="erroAcao" role="alert" class="text-sm text-telha">{{ erroAcao }}</p>
+      </div>
+    </details>
     <NuxtLink
       to="/tutores"
       class="inline-flex w-fit items-center gap-1 font-texto text-sm text-tinta/70 hover:text-verde focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
@@ -235,6 +263,17 @@ async function confirmarCompra() {
                 {{ evento.observacoes }}
               </p>
             </div>
+            <Botao
+              v-if="podeEstornar(evento)"
+              :variante="aEstornar === evento.id ? 'perigo' : 'fantasma'"
+              @click="
+                aEstornar === evento.id
+                  ? executar(() => api.estornarEvento({ eventoOrigemId: evento.id }))
+                  : (aEstornar = evento.id)
+              "
+            >
+              {{ aEstornar === evento.id ? 'Confirmar estorno' : 'Estornar' }}
+            </Botao>
             <Selo
               v-if="evento.natureza !== 'normal'"
               estado="neutro"

@@ -36,6 +36,8 @@ import {
 } from '../lib/sessao'
 import { exigirSessao } from '../middlewares/autenticacao'
 
+import { enviarEmail } from '../lib/email'
+
 export const authRoutes = new Hono<AppEnv>()
 
 /** Hash/salt falsos para gastar o mesmo tempo quando o e-mail não existe. */
@@ -177,6 +179,13 @@ authRoutes.post('/recuperar-senha', async (c) => {
       )
       .bind(crypto.randomUUID(), linha.id, tokenHash, expira, agoraIso())
       .run()
+
+    await enviarEmail(
+      c.env,
+      email,
+      'Redefinir sua senha no PetLembra',
+      `Para criar uma senha nova, abra: ${c.env.APP_URL}/redefinir-senha?token=${token}\nSe não foi você, ignore este e-mail.`
+    )
 
     if (c.env.ENVIRONMENT !== 'production') {
       console.log(

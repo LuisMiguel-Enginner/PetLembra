@@ -13,6 +13,8 @@ import { COLUNAS_USUARIO, mapearConvite, mapearUsuario, type LinhaConvite, type 
 import { gerarToken, hashToken } from '../lib/senha'
 import { exigirPerfil, exigirSessao } from '../middlewares/autenticacao'
 
+import { enviarEmail } from '../lib/email'
+
 export const usuariosRoutes = new Hono<AppEnv>()
 
 /** Gestão de equipe é restrita ao dono; a rota exige sessão válida. */
@@ -67,5 +69,6 @@ usuariosRoutes.post('/convites', async (c) => {
 
   const convite: Convite = { id, email, perfil, expiraEm }
   const link = `${c.env.APP_URL.replace(/\/+$/, '')}/convite?token=${token}`
+  await enviarEmail(c.env, email, 'Convite para a equipe no PetLembra', `Abra para criar sua senha: ${link}`)
   return c.json<ConviteCriado>({ convite, link }, 201)
 })
