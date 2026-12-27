@@ -9,12 +9,11 @@ ENVIRONMENT = "development"
 API_VERSION = "v1"
 APP_URL = "http://localhost:3000"
 
-# Banco D1. O database_id abaixo é um placeholder e deve ser substituído
-# pelo ID real do D1 antes do deploy (ver PENDENCIAS.md).
+# Banco D1 usado pelo ambiente padrão e pelo ambiente de produção.
 [[d1_databases]]
 binding = "DB"
 database_name = "petlembra"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "7de035f9-803b-447f-8f95-3b6cb7578397"
 migrations_dir = "migrations"
 
 # Armazenamento R2 para logos das lojas e exportações LGPD
@@ -31,7 +30,7 @@ APP_URL = "https://app.petlembra.com.br"
 [[env.production.d1_databases]]
 binding = "DB"
 database_name = "petlembra"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "7de035f9-803b-447f-8f95-3b6cb7578397"
 migrations_dir = "migrations"
 
 [[env.production.r2_buckets]]
