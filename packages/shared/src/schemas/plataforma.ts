@@ -13,9 +13,17 @@ export const StatusAssinaturaPlataformaSchema = z.enum(valores(STATUS_ASSINATURA
 export const LojaPlataformaSchema = z.object({
   id: IdSchema,
   nome: z.string().min(1, { message: 'Informe o nome da loja.' }),
+  emailDono: z.string().email().nullable(),
   status: StatusLojaSchema,
   /** Status da assinatura; nulo quando a loja ainda não tem assinatura. */
   assinatura: StatusAssinaturaPlataformaSchema.nullable(),
+  usuariosAtivos: z.number().int().nonnegative(),
+  animaisAtivos: z.number().int().nonnegative(),
+  plano: z.string().nullable().optional(),
+  valorCentavos: z.number().nullable().optional(),
+  trialAte: z.string().nullable().optional(),
+  proximoVencimento: z.string().nullable().optional(),
+  bloqueioOrigem: z.string().nullable().optional(),
   criadoEm: z.string().datetime({ offset: true, message: 'Data de criação inválida.' })
 })
 export type LojaPlataforma = z.infer<typeof LojaPlataformaSchema>

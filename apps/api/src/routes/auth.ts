@@ -31,12 +31,17 @@ import { gerarHashSenha, gerarToken, hashToken, verificarSenha } from '../lib/se
 import {
   assinarTokenSessao,
   definirCookieSessao,
+  lerCookieSessao,
   limparCookieSessao,
-  segredoObrigatorio
+  segredoObrigatorio,
+  VALIDADE_ADMIN_SEGUNDOS,
+  VALIDADE_USUARIO_SEGUNDOS,
+  lerTokenSessao
 } from '../lib/sessao'
 import { exigirSessao } from '../middlewares/autenticacao'
 
 import { enviarEmail } from '../lib/email'
+import { revelarSegredoTotp, verificarCodigoTotp } from '../lib/totp'
 
 export const authRoutes = new Hono<AppEnv>()
 
@@ -70,14 +75,32 @@ async function carregarSessao(db: D1Database, usuarioId: string): Promise<Sessao
 async function iniciarSessao(
   c: Context<AppEnv>,
   usuarioId: string,
-  lojaId: string,
+  lojaId: string | null,
   perfil: Perfil
 ): Promise<void> {
+  const sid = crypto.randomUUID()
+  const validade =
+    perfil === PERFIS.ADMIN_PLATAFORMA ? VALIDADE_ADMIN_SEGUNDOS : VALIDADE_USUARIO_SEGUNDOS
+  const criadoEm = agoraIso()
+  const expiraEm = new Date(Date.now() + validade * 1000).toISOString()
+  await c.env.DB.prepare(
+    `INSERT INTO sessoes (id, usuario_id, criado_em, expira_em, ip, user_agent)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  )
+    .bind(
+      sid,
+      usuarioId,
+      criadoEm,
+      expiraEm,
+      c.req.header('cf-connecting-ip') ?? c.req.header('x-real-ip') ?? null,
+      c.req.header('user-agent') ?? null
+    )
+    .run()
   const token = await assinarTokenSessao(
-    { sub: usuarioId, lojaId, perfil },
+    { sub: usuarioId, ...(lojaId ? { lojaId } : {}), perfil, sid },
     segredoObrigatorio(c.env.JWT_SECRET)
   )
-  definirCookieSessao(c, token, c.env.ENVIRONMENT)
+  definirCookieSessao(c, token, c.env.ENVIRONMENT, perfil)
 }
 
 /** POST /auth/cadastro — cria a loja e o usuário dono e já inicia a sessão. */
@@ -117,13 +140,15 @@ authRoutes.post('/cadastro', async (c) => {
 
 /** POST /auth/login — valida as credenciais e inicia a sessão. */
 authRoutes.post('/login', async (c) => {
-  const { email, senha } = validar(LoginSchema, await corpoJson(c))
+  const { email, senha, codigoMfa } = validar(LoginSchema, await corpoJson(c))
   const db = c.env.DB
 
   const linha = await db
-    .prepare(`SELECT ${COLUNAS_USUARIO}, senha_hash, senha_salt FROM usuarios WHERE email = ?`)
+    .prepare(
+      `SELECT ${COLUNAS_USUARIO}, senha_hash, senha_salt, totp_secret, totp_ativo FROM usuarios WHERE email = ?`
+    )
     .bind(email)
-    .first<LinhaUsuarioComSenha>()
+    .first<LinhaUsuarioComSenha & { totp_secret: string | null; totp_ativo: number }>()
 
   // A verificação roda mesmo sem usuário, para não vazar existência pelo tempo.
   const confere = await verificarSenha(
@@ -135,25 +160,49 @@ authRoutes.post('/login', async (c) => {
   if (!linha || !confere || linha.ativo !== 1) {
     throw new AppError('CREDENCIAIS_INVALIDAS', 'E-mail ou senha incorretos.', 401)
   }
+  if (linha.perfil === PERFIS.ADMIN_PLATAFORMA && linha.totp_ativo === 1) {
+    if (!codigoMfa) {
+      throw new AppError('MFA_NECESSARIO', 'Informe o código do aplicativo autenticador.', 401)
+    }
+    if (!linha.totp_secret || !c.env.JWT_SECRET) {
+      throw new AppError('MFA_CONFIG_INVALIDA', 'Não foi possível validar o segundo fator.', 500)
+    }
+    const segredoTotp = await revelarSegredoTotp(linha.totp_secret, c.env.JWT_SECRET)
+    if (!(await verificarCodigoTotp(segredoTotp, codigoMfa))) {
+      throw new AppError('MFA_INVALIDO', 'Código de autenticação inválido.', 401)
+    }
+  }
 
   await db
     .prepare('UPDATE usuarios SET ultimo_acesso_em = ?, atualizado_em = ? WHERE id = ?')
     .bind(agoraIso(), agoraIso(), linha.id)
     .run()
 
-  await iniciarSessao(c, linha.id, linha.loja_id ?? '', linha.perfil as Perfil)
+  await iniciarSessao(c, linha.id, linha.loja_id, linha.perfil as Perfil)
   return c.json<SessaoResposta>(await carregarSessao(db, linha.id))
 })
 
 /** POST /auth/sair — limpa o cookie de sessão. */
-authRoutes.post('/sair', (c) => {
+authRoutes.post('/sair', async (c) => {
+  const token = lerCookieSessao(c)
+  if (token && c.env.JWT_SECRET) {
+    const sessao = await lerTokenSessao(token, c.env.JWT_SECRET)
+    if (sessao) {
+      await c.env.DB.prepare('UPDATE sessoes SET revogado_em = ? WHERE id = ? AND revogado_em IS NULL')
+        .bind(agoraIso(), sessao.sid)
+        .run()
+    }
+  }
   limparCookieSessao(c, c.env.ENVIRONMENT)
   return c.json<Mensagem>({ mensagem: 'Sessão encerrada.' })
 })
 
 /** GET /auth/sessao — devolve a sessão atual (401 quando não há). */
 authRoutes.get('/sessao', exigirSessao, (c) =>
-  c.json<SessaoResposta>({ usuario: c.get('usuario'), loja: c.get('loja') })
+  c.json<SessaoResposta>({
+    usuario: c.get('usuario'),
+    loja: c.get('usuario').perfil === PERFIS.ADMIN_PLATAFORMA ? null : c.get('loja')
+  })
 )
 
 /**

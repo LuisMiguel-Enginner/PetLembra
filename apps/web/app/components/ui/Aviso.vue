@@ -18,7 +18,7 @@ const variantes: Record<Tipo, string> = {
   info: 'border-tinta bg-giz text-tinta',
   sucesso: 'border-tinta bg-menta text-tinta',
   atencao: 'border-tinta bg-gema text-tinta',
-  erro: 'border-tinta bg-coral text-nevoa'
+  erro: 'border-tinta bg-coral text-tinta'
 }
 
 const papel = computed(() =>

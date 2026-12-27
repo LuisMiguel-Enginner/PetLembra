@@ -40,7 +40,11 @@ afterAll(async () => {
 
 describe('GET /assinaturas/atual', () => {
   it('devolve a assinatura da loja da sessão', async () => {
-    const res = await app.request('/api/v1/assinaturas/atual', { headers: { cookie: cookieAmigo } }, ambiente.env)
+    const res = await app.request(
+      '/api/v1/assinaturas/atual',
+      { headers: { cookie: cookieAmigo } },
+      ambiente.env
+    )
     expect(res.status).toBe(200)
     const assinatura = (await res.json()) as RespostaAssinatura
     expect(assinatura.status).toBe('teste')
@@ -48,7 +52,11 @@ describe('GET /assinaturas/atual', () => {
   })
 
   it('404 quando a loja ainda não tem assinatura', async () => {
-    const res = await app.request('/api/v1/assinaturas/atual', { headers: { cookie: cookieBoi } }, ambiente.env)
+    const res = await app.request(
+      '/api/v1/assinaturas/atual',
+      { headers: { cookie: cookieBoi } },
+      ambiente.env
+    )
     expect(res.status).toBe(404)
   })
 
@@ -62,7 +70,10 @@ describe('POST /assinaturas/escolher', () => {
   it('cria a assinatura aguardando o 1º pagamento', async () => {
     const res = await app.request(
       '/api/v1/assinaturas/escolher',
-      { ...json({ plano: 'pro' }), headers: { 'content-type': 'application/json', cookie: cookieBoi } },
+      {
+        ...json({ plano: 'pro' }),
+        headers: { 'content-type': 'application/json', cookie: cookieBoi }
+      },
       ambiente.env
     )
     expect(res.status).toBe(200)
@@ -76,7 +87,10 @@ describe('POST /assinaturas/escolher', () => {
   it('atualiza o plano de uma assinatura existente', async () => {
     const res = await app.request(
       '/api/v1/assinaturas/escolher',
-      { ...json({ plano: 'pro' }), headers: { 'content-type': 'application/json', cookie: cookieAmigo } },
+      {
+        ...json({ plano: 'pro' }),
+        headers: { 'content-type': 'application/json', cookie: cookieAmigo }
+      },
       ambiente.env
     )
     expect(res.status).toBe(200)
@@ -98,12 +112,17 @@ describe('POST /assinaturas/escolher', () => {
     await ambiente.env.DB.prepare("UPDATE lojas SET cnpj = '12345678000190'").run()
     const res = await app.request(
       '/api/v1/assinaturas/escolher',
-      { ...json({ plano: 'pro' }), headers: { 'content-type': 'application/json', cookie: cookieBoi } },
+      {
+        ...json({ plano: 'pro' }),
+        headers: { 'content-type': 'application/json', cookie: cookieBoi }
+      },
       { ...ambiente.env, ASAAS_API_KEY: 'chave-de-teste' }
     )
     vi.unstubAllGlobals()
     expect(res.status).toBe(200)
-    expect(((await res.json()) as { linkPagamento: string }).linkPagamento).toBe('https://asaas.test/i/1')
+    expect(((await res.json()) as { linkPagamento: string }).linkPagamento).toBe(
+      'https://asaas.test/i/1'
+    )
     expect(JSON.parse(enviados[1]!.corpo!)).toMatchObject({ value: 165, cycle: 'MONTHLY' })
   })
 
@@ -118,7 +137,10 @@ describe('POST /assinaturas/escolher', () => {
   it('rejeita plano inválido com 422', async () => {
     const res = await app.request(
       '/api/v1/assinaturas/escolher',
-      { ...json({ plano: 'ouro' }), headers: { 'content-type': 'application/json', cookie: cookieAmigo } },
+      {
+        ...json({ plano: 'ouro' }),
+        headers: { 'content-type': 'application/json', cookie: cookieAmigo }
+      },
       ambiente.env
     )
     expect(res.status).toBe(422)
@@ -126,7 +148,10 @@ describe('POST /assinaturas/escolher', () => {
 })
 
 describe('POST /assinaturas/webhook', () => {
-  const cabecalho = (token: string) => ({ 'content-type': 'application/json', 'asaas-access-token': token })
+  const cabecalho = (token: string) => ({
+    'content-type': 'application/json',
+    'asaas-access-token': token
+  })
 
   it('rejeita token inválido com 401', async () => {
     const res = await app.request(
@@ -164,12 +189,20 @@ describe('POST /assinaturas/webhook', () => {
     expect(((await segundo.json()) as { repetido?: boolean }).repetido).toBe(true)
 
     const linha = await ambiente.db
-      .prepare("SELECT status FROM assinaturas WHERE assinatura_id_externo = 'sub_ficticia_amigo_fiel'")
+      .prepare(
+        "SELECT status FROM assinaturas WHERE assinatura_id_externo = 'sub_ficticia_amigo_fiel'"
+      )
       .first<{ status: string }>()
     expect(linha?.status).toBe('ativa')
   })
 
   it('bloqueia a loja quando o pagamento vence', async () => {
+    await ambiente.db
+      .prepare(
+        "UPDATE assinaturas SET trial_ate = '2000-01-01' WHERE assinatura_id_externo = 'sub_ficticia_amigo_fiel'"
+      )
+      .run()
+
     const res = await app.request(
       '/api/v1/assinaturas/webhook',
       {
@@ -191,13 +224,50 @@ describe('POST /assinaturas/webhook', () => {
     expect(loja?.status).toBe('bloqueada')
   })
 
+  it('mantém a loja liberada durante o período de cortesia', async () => {
+    await ambiente.db
+      .prepare(
+        "UPDATE assinaturas SET trial_ate = '2099-01-15' WHERE assinatura_id_externo = 'sub_ficticia_amigo_fiel'"
+      )
+      .run()
+    await ambiente.db
+      .prepare(
+        "UPDATE lojas SET status = 'ativa' WHERE id = '11111111-1111-4111-8111-111111111111'"
+      )
+      .run()
+
+    const res = await app.request(
+      '/api/v1/assinaturas/webhook',
+      {
+        method: 'POST',
+        headers: cabecalho('token-de-teste'),
+        body: JSON.stringify({
+          id: 'evt-vencido-durante-cortesia',
+          event: 'PAYMENT_OVERDUE',
+          payment: { id: 'pay-4', subscription: 'sub_ficticia_amigo_fiel', status: 'OVERDUE' }
+        })
+      },
+      ambiente.env
+    )
+    expect(res.status).toBe(200)
+
+    const loja = await ambiente.db
+      .prepare("SELECT status FROM lojas WHERE id = '11111111-1111-4111-8111-111111111111'")
+      .first<{ status: string }>()
+    expect(loja?.status).toBe('ativa')
+  })
+
   it('aceita evento sem assinatura associada sem efeito', async () => {
     const res = await app.request(
       '/api/v1/assinaturas/webhook',
       {
         method: 'POST',
         headers: cabecalho('token-de-teste'),
-        body: JSON.stringify({ id: 'evt-sem-sub', event: 'PAYMENT_RECEIVED', payment: { id: 'pay-3' } })
+        body: JSON.stringify({
+          id: 'evt-sem-sub',
+          event: 'PAYMENT_RECEIVED',
+          payment: { id: 'pay-3' }
+        })
       },
       ambiente.env
     )

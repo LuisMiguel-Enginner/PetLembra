@@ -16,7 +16,7 @@ const destino = computed(() => {
   return typeof alvo === 'string' && alvo.startsWith('/') ? alvo : '/'
 })
 
-const formulario = reactive({ email: '', senha: '' })
+const formulario = reactive({ email: '', senha: '', codigoMfa: '' })
 const erros = reactive<Record<string, string>>({})
 const erroGeral = ref('')
 const enviando = ref(false)
@@ -30,7 +30,11 @@ async function enviar() {
   limparErros()
   enviando.value = true
   try {
-    await entrar({ email: formulario.email.trim(), senha: formulario.senha })
+    await entrar({
+      email: formulario.email.trim(),
+      senha: formulario.senha,
+      ...(formulario.codigoMfa ? { codigoMfa: formulario.codigoMfa } : {})
+    })
     await navigateTo(destino.value)
   } catch (erro) {
     const campos = camposDoErro(erro)
@@ -75,6 +79,14 @@ async function enviar() {
         obrigatorio
         :desabilitado="enviando"
         :erro="erros.senha"
+      />
+
+      <Campo
+        v-model="formulario.codigoMfa"
+        rotulo="Código do autenticador (administrador)"
+        autocomplete="one-time-code"
+        inputmode="numeric"
+        :desabilitado="enviando"
       />
 
       <Botao tipo="submit" largura-total :carregando="enviando">Entrar</Botao>

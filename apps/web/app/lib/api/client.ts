@@ -186,6 +186,40 @@ export interface ParametrosListagem {
   [chave: string]: number | string | undefined
 }
 
+export interface ResumoPlataforma {
+  mrrCentavos: number
+  mrrPorPlano: { plano: string; valorCentavos: number; lojas: number }[]
+  lojasPorStatus: { status: string; total: number }[]
+  inadimplentes: {
+    lojaId: string
+    nome: string
+    plano: string
+    valorCentavos: number
+    vencimento: string
+    diasAtraso: number
+  }[]
+  trials: { lojaId: string; nome: string; trialAte: string }[]
+  novasLojas30d: number
+  cancelamentos30d: number
+  ticketMedioCentavos: number
+  uso: {
+    lojaId: string
+    nome: string
+    tutores: number
+    animais: number
+    usuarios: number
+    plano: string | null
+    eventos30d: number
+    eventos30dAnteriores: number
+    contatos30d: number
+    contatos30dAnteriores: number
+    risco: boolean
+    pertoDoLimite: boolean
+    limiteUsuarios: number | null
+    limiteAnimais: number | null
+  }[]
+}
+
 /**
  * Cliente tipado por área. Autenticação, sessão, loja e usuários têm rota real
  * (Onda 2); o núcleo de negócio (tutores, animais, produtos, eventos, fila e
@@ -199,6 +233,8 @@ export function criarClienteApi(apiBase: string, fetcher: typeof $fetch = $fetch
 
   return {
     buscarSaude: () => pedir<SaudeResposta>('/saude'),
+    buscarStatusPlataforma: () =>
+      pedir<{ api: string; banco: string; verificadoEm: string }>('/status'),
 
     // Autenticação e sessão (Onda 2).
     entrar: (dados: Login) =>
@@ -240,9 +276,11 @@ export function criarClienteApi(apiBase: string, fetcher: typeof $fetch = $fetch
       pedir<Tutor>(`/tutores/${id}`, { metodo: 'PATCH', corpo: dados }),
 
     // Animais (Onda 3, B7).
-    listarAnimais: (params: { tutorId?: Id } = {}) => pedir<Animal[]>('/animais', { query: params }),
+    listarAnimais: (params: { tutorId?: Id } = {}) =>
+      pedir<Animal[]>('/animais', { query: params }),
     buscarAnimal: (id: Id) => pedir<FichaAnimal>(`/animais/${id}`),
-    criarAnimal: (dados: CriarAnimal) => pedir<Animal>('/animais', { metodo: 'POST', corpo: dados }),
+    criarAnimal: (dados: CriarAnimal) =>
+      pedir<Animal>('/animais', { metodo: 'POST', corpo: dados }),
     atualizarAnimal: (id: Id, dados: AtualizarAnimal) =>
       pedir<Animal>(`/animais/${id}`, { metodo: 'PATCH', corpo: dados }),
 
@@ -269,8 +307,7 @@ export function criarClienteApi(apiBase: string, fetcher: typeof $fetch = $fetch
     buscarCalendario: (mes: string) =>
       pedir<{ mes: string; itens: ItemCalendario[] }>(`/fila/calendario?mes=${mes}`),
 
-    buscarFila: (data?: string) =>
-      pedir<RespostaFila>('/fila', { query: data ? { data } : {} }),
+    buscarFila: (data?: string) => pedir<RespostaFila>('/fila', { query: data ? { data } : {} }),
 
     // Contatos (Onda 3, B10).
     listarContatos: (cicloId: Id) => pedir<Contato[]>('/contatos', { query: { cicloId } }),
@@ -314,14 +351,77 @@ export function criarClienteApi(apiBase: string, fetcher: typeof $fetch = $fetch
     // Assinatura da loja (Onda 4, B13).
     buscarAssinatura: () => pedir<Assinatura>('/assinaturas/atual'),
     escolherPlano: (dados: EscolherPlano) =>
-      pedir<Assinatura & { linkPagamento?: string }>('/assinaturas/escolher', { metodo: 'POST', corpo: dados }),
+      pedir<Assinatura & { linkPagamento?: string }>('/assinaturas/escolher', {
+        metodo: 'POST',
+        corpo: dados
+      }),
 
     // Painel do admin da plataforma (Onda 4, B13 + F14).
     listarLojasPlataforma: () => pedir<ListaLojasPlataforma>('/plataforma/lojas'),
-    bloquearLoja: (id: Id, dados: BloquearLoja = {}) =>
+    bloquearLoja: (id: Id, dados: BloquearLoja & { senha: string; codigoMfa?: string }) =>
       pedir<Mensagem>(`/plataforma/lojas/${id}/bloquear`, { metodo: 'POST', corpo: dados }),
     desbloquearLoja: (id: Id) =>
       pedir<Mensagem>(`/plataforma/lojas/${id}/desbloquear`, { metodo: 'POST' }),
+    cancelarLoja: (id: Id, dados: { motivo: string; senha: string; codigoMfa?: string }) =>
+      pedir<Mensagem>(`/plataforma/lojas/${id}/cancelar`, { metodo: 'POST', corpo: dados }),
+    alterarPlanoLoja: (
+      id: Id,
+      dados: { plano: string; trialAte?: string | null; senha: string; codigoMfa?: string }
+    ) => pedir<Mensagem>(`/plataforma/lojas/${id}/plano`, { metodo: 'POST', corpo: dados }),
+    listarResumoPlataforma: () => pedir<ResumoPlataforma>('/plataforma/resumo'),
+    listarAuditoriaPlataforma: (lojaId?: Id, limite = 100) =>
+      pedir<{ itens: Record<string, unknown>[] }>('/plataforma/auditoria', {
+        query: { ...(lojaId ? { lojaId } : {}), limite }
+      }),
+    listarWebhooksPlataforma: () =>
+      pedir<{ recebidos: number; processados: number; itens: Record<string, unknown>[] }>(
+        '/plataforma/webhooks'
+      ),
+    listarErrosPlataforma: () =>
+      pedir<{ itens: { hora: string; total: number }[] }>('/plataforma/erros'),
+    obterConformidadePlataforma: () =>
+      pedir<{ lojas: Record<string, unknown>[]; backupMaisRecente: unknown }>(
+        '/plataforma/conformidade'
+      ),
+    gerarResetSenhaPlataforma: (id: Id, senha: string, codigoMfa?: string) =>
+      pedir<{ link: string; expiraEm: string }>(`/plataforma/usuarios/${id}/redefinir-senha`, {
+        metodo: 'POST',
+        corpo: { senha, codigoMfa }
+      }),
+    listarSessoesAdmin: () =>
+      pedir<{ atual: string; sessoes: Record<string, unknown>[] }>('/plataforma/sessoes'),
+    revogarSessaoAdmin: (id: Id, senha: string, codigoMfa?: string) =>
+      pedir<Mensagem>(`/plataforma/sessoes/${id}/revogar`, {
+        metodo: 'POST',
+        corpo: { senha, codigoMfa }
+      }),
+    iniciarMfaAdmin: () =>
+      pedir<{ segredo: string; uri: string }>('/plataforma/seguranca/totp/iniciar', {
+        metodo: 'POST'
+      }),
+    obterStatusMfaAdmin: () => pedir<{ ativo: boolean }>('/plataforma/seguranca/totp/status'),
+    confirmarMfaAdmin: (codigo: string) =>
+      pedir<Mensagem>('/plataforma/seguranca/totp/confirmar', {
+        metodo: 'POST',
+        corpo: { codigo }
+      }),
+    salvarNotaLoja: (id: Id, observacao: string) =>
+      pedir<Mensagem>(`/plataforma/notas/${id}`, { metodo: 'PUT', corpo: { observacao } }),
+    obterNotaLoja: (id: Id) => pedir<{ observacao: string }>(`/plataforma/notas/${id}`),
+    listarUsuariosLojaPlataforma: (id: Id) =>
+      pedir<{
+        usuarios: { id: string; nome: string; email: string; perfil: string; ativo: number }[]
+      }>(`/plataforma/lojas/${id}/usuarios`),
+    agendarExpurgoLoja: (
+      id: Id,
+      dados: { confirmarLojaId: string; senha: string; codigoMfa?: string }
+    ) =>
+      pedir<{ mensagem: string; expurgoEm: string }>(`/plataforma/lojas/${id}/exclusao-agendada`, {
+        metodo: 'POST',
+        corpo: dados
+      }),
+    expurgarLoja: (id: Id, dados: { confirmarLojaId: string; senha: string; codigoMfa?: string }) =>
+      pedir<Mensagem>(`/plataforma/lojas/${id}/expurgar`, { metodo: 'POST', corpo: dados }),
 
     // LGPD (Onda 4, B14). Restrito ao dono.
     exportarDadosLgpd: (dados: ExportarLgpd) =>

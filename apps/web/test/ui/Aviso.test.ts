@@ -6,6 +6,7 @@ describe('Aviso', () => {
   it('usa role alert para erro', () => {
     const wrapper = mount(Aviso, { props: { tipo: 'erro' } })
     expect(wrapper.attributes('role')).toBe('alert')
+    expect(wrapper.classes()).toContain('text-tinta')
   })
 
   it('usa role alert para atenção', () => {

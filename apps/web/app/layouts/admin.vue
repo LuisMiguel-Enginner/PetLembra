@@ -28,7 +28,19 @@ async function encerrarSessao() {
             </p>
           </div>
         </div>
-        <Botao variante="secundario" class="shrink-0" @click="encerrarSessao">Sair</Botao>
+        <div class="flex items-center gap-2">
+          <NuxtLink
+            to="/admin/suporte"
+            class="min-h-[44px] inline-flex items-center text-sm font-medium text-giz"
+            >Suporte</NuxtLink
+          >
+          <NuxtLink
+            to="/admin/seguranca"
+            class="min-h-[44px] inline-flex items-center text-sm font-medium text-giz"
+            >Segurança</NuxtLink
+          >
+          <Botao variante="secundario" class="shrink-0" @click="encerrarSessao">Sair</Botao>
+        </div>
       </div>
     </header>
 

@@ -7,7 +7,8 @@ const SenhaSchema = z.string().min(8, { message: 'A senha deve ter ao menos 8 ca
 
 export const LoginSchema = z.object({
   email: EmailSchema,
-  senha: z.string().min(1, { message: 'Informe a senha.' })
+  senha: z.string().min(1, { message: 'Informe a senha.' }),
+  codigoMfa: z.string().regex(/^\d{6}$/, { message: 'Informe o código de 6 dígitos.' }).optional()
 })
 export type Login = z.infer<typeof LoginSchema>
 

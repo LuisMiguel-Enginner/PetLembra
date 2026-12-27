@@ -6,13 +6,15 @@ import { AppError } from './errors'
 
 /** Nome do cookie que carrega o JWT da sessão. */
 export const NOME_COOKIE_SESSAO = 'petlembra_sessao'
-const VALIDADE_SEGUNDOS = 60 * 60 * 24 * 7 // 7 dias
+export const VALIDADE_USUARIO_SEGUNDOS = 60 * 60 * 24 * 7
+export const VALIDADE_ADMIN_SEGUNDOS = 60 * 60 * 8
 
 export interface DadosSessao {
   /** id do usuário autenticado. */
   sub: string
-  lojaId: string
+  lojaId?: string
   perfil: Perfil
+  sid: string
 }
 
 /** Devolve o segredo JWT ou falha fechado quando ele não está configurado. */
@@ -30,13 +32,16 @@ export function ehProducao(ambiente: string): boolean {
 /** Assina o JWT da sessão (HS256) com validade de 7 dias. */
 export async function assinarTokenSessao(dados: DadosSessao, segredo: string): Promise<string> {
   const agora = Math.floor(Date.now() / 1000)
+  const validade =
+    dados.perfil === 'admin_plataforma' ? VALIDADE_ADMIN_SEGUNDOS : VALIDADE_USUARIO_SEGUNDOS
   return sign(
     {
       sub: dados.sub,
-      lojaId: dados.lojaId,
+      ...(dados.lojaId ? { lojaId: dados.lojaId } : {}),
       perfil: dados.perfil,
+      sid: dados.sid,
       iat: agora,
-      exp: agora + VALIDADE_SEGUNDOS
+      exp: agora + validade
     },
     segredo,
     'HS256'
@@ -47,14 +52,35 @@ export async function assinarTokenSessao(dados: DadosSessao, segredo: string): P
 export async function lerTokenSessao(token: string, segredo: string): Promise<DadosSessao | null> {
   try {
     const conteudo = (await verify(token, segredo, 'HS256')) as Record<string, unknown>
-    const { sub, lojaId, perfil } = conteudo
-    if (typeof sub !== 'string' || typeof lojaId !== 'string' || typeof perfil !== 'string') {
+    const { sub, lojaId, perfil, sid } = conteudo
+    if (
+      typeof sub !== 'string' ||
+      (lojaId !== undefined && typeof lojaId !== 'string') ||
+      typeof perfil !== 'string' ||
+      typeof sid !== 'string'
+    ) {
       return null
     }
-    return { sub, lojaId, perfil: perfil as Perfil }
+
+    return { sub, ...(typeof lojaId === 'string' ? { lojaId } : {}), perfil: perfil as Perfil, sid }
   } catch {
     return null
   }
+}
+
+export async function sessaoAtiva(
+  db: D1Database,
+  usuarioId: string,
+  sessaoId: string
+): Promise<boolean> {
+  const linha = await db
+    .prepare(
+      `SELECT 1 AS ativa FROM sessoes
+        WHERE id = ? AND usuario_id = ? AND revogado_em IS NULL AND expira_em > ?`
+    )
+    .bind(sessaoId, usuarioId, new Date().toISOString())
+    .first<{ ativa: number }>()
+  return linha !== null
 }
 
 export function lerCookieSessao(c: Context): string | null {
@@ -62,13 +88,18 @@ export function lerCookieSessao(c: Context): string | null {
 }
 
 /** Grava o cookie de sessão: HttpOnly, Secure em produção e SameSite=Lax. */
-export function definirCookieSessao(c: Context, token: string, ambiente: string): void {
+export function definirCookieSessao(
+  c: Context,
+  token: string,
+  ambiente: string,
+  perfil: Perfil
+): void {
   setCookie(c, NOME_COOKIE_SESSAO, token, {
     httpOnly: true,
     secure: ehProducao(ambiente),
     sameSite: 'Lax',
     path: '/',
-    maxAge: VALIDADE_SEGUNDOS
+    maxAge: perfil === 'admin_plataforma' ? VALIDADE_ADMIN_SEGUNDOS : VALIDADE_USUARIO_SEGUNDOS
   })
 }
 

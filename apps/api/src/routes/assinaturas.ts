@@ -160,10 +160,10 @@ async function aplicarEvento(
   assinaturaIdExterno: string
 ): Promise<void> {
   const assinatura = await c.env.DB.prepare(
-    'SELECT id, loja_id FROM assinaturas WHERE assinatura_id_externo = ?'
+    'SELECT id, loja_id, trial_ate FROM assinaturas WHERE assinatura_id_externo = ?'
   )
     .bind(assinaturaIdExterno)
-    .first<{ id: string; loja_id: string }>()
+    .first<{ id: string; loja_id: string; trial_ate: string | null }>()
   if (!assinatura) return
 
   let statusAssinatura: StatusAssinatura
@@ -175,8 +175,13 @@ async function aplicarEvento(
       statusLoja = STATUS_LOJA.ATIVA
       break
     case EVENTOS_ASSINATURA.PAGAMENTO_VENCIDO:
-      statusAssinatura = STATUS_ASSINATURA.INADIMPLENTE
-      statusLoja = STATUS_LOJA.BLOQUEADA
+      if (assinatura.trial_ate && assinatura.trial_ate >= hojeSaoPaulo()) {
+        statusAssinatura = STATUS_ASSINATURA.TESTE
+        statusLoja = STATUS_LOJA.ATIVA
+      } else {
+        statusAssinatura = STATUS_ASSINATURA.INADIMPLENTE
+        statusLoja = STATUS_LOJA.BLOQUEADA
+      }
       break
     case EVENTOS_ASSINATURA.ASSINATURA_CANCELADA:
       statusAssinatura = STATUS_ASSINATURA.CANCELADA
@@ -190,8 +195,15 @@ async function aplicarEvento(
   await c.env.DB.prepare('UPDATE assinaturas SET status = ?, atualizado_em = ? WHERE id = ?')
     .bind(statusAssinatura, agora, assinatura.id)
     .run()
-  await c.env.DB.prepare('UPDATE lojas SET status = ?, atualizado_em = ? WHERE id = ?')
-    .bind(statusLoja, agora, assinatura.loja_id)
+  await c.env.DB.prepare(
+    'UPDATE lojas SET status = ?, bloqueio_origem = ?, atualizado_em = ? WHERE id = ?'
+  )
+    .bind(
+      statusLoja,
+      statusLoja === STATUS_LOJA.BLOQUEADA ? 'asaas' : null,
+      agora,
+      assinatura.loja_id
+    )
     .run()
 
   await registrarAuditoria(c.env.DB, {

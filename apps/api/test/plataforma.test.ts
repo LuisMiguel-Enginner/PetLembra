@@ -15,7 +15,15 @@ let cookieAdmin: string
 let cookieDono: string
 
 interface RespostaLista {
-  lojas: { id: string; nome: string; status: string; assinatura: string | null }[]
+  lojas: {
+    id: string
+    nome: string
+    emailDono: string | null
+    status: string
+    assinatura: string | null
+    usuariosAtivos: number
+    animaisAtivos: number
+  }[]
 }
 
 beforeAll(async () => {
@@ -29,20 +37,31 @@ afterAll(async () => {
 
 describe('GET /plataforma/lojas', () => {
   it('lista as lojas com o status da assinatura mais recente', async () => {
-    const res = await app.request('/api/v1/plataforma/lojas', { headers: { cookie: cookieAdmin } }, ambiente.env)
+    const res = await app.request(
+      '/api/v1/plataforma/lojas',
+      { headers: { cookie: cookieAdmin } },
+      ambiente.env
+    )
     expect(res.status).toBe(200)
     const { lojas } = (await res.json()) as RespostaLista
     expect(lojas).toHaveLength(2)
 
     const amigo = lojas.find((loja) => loja.id === LOJA_AMIGO_FIEL)
     expect(amigo?.assinatura).toBe('teste')
+    expect(amigo?.emailDono).toBe(DONO_AMIGO_FIEL)
+    expect(amigo?.usuariosAtivos).toBe(1)
+    expect(amigo?.animaisAtivos).toBe(4)
     // A outra loja não tem assinatura no seed.
     const outra = lojas.find((loja) => loja.id !== LOJA_AMIGO_FIEL)
     expect(outra?.assinatura).toBeNull()
   })
 
   it('exige sessão de administrador (dono recebe 401)', async () => {
-    const res = await app.request('/api/v1/plataforma/lojas', { headers: { cookie: cookieDono } }, ambiente.env)
+    const res = await app.request(
+      '/api/v1/plataforma/lojas',
+      { headers: { cookie: cookieDono } },
+      ambiente.env
+    )
     expect(res.status).toBe(401)
   })
 
@@ -98,7 +117,11 @@ describe('POST /plataforma/lojas/:id/bloquear e /desbloquear', () => {
   it('404 ao bloquear loja inexistente', async () => {
     const res = await app.request(
       '/api/v1/plataforma/lojas/00000000-0000-4000-8000-000000000000/bloquear',
-      { method: 'POST', headers: { 'content-type': 'application/json', cookie: cookieAdmin }, body: '{}' },
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', cookie: cookieAdmin },
+        body: '{}'
+      },
       ambiente.env
     )
     expect(res.status).toBe(404)

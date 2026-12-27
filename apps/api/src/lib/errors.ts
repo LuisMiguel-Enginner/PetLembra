@@ -54,8 +54,19 @@ export const validacao = (detalhes: unknown, mensagem = 'Dados inválidos.') =>
  * Erros inesperados são registrados no console sem dados pessoais e sem stack
  * trace exposta ao cliente.
  */
-export function tratarErro(err: Error, c: Context): Response {
+export async function tratarErro(err: Error, c: Context): Promise<Response> {
   if (err instanceof AppError) {
+    if (err.status >= 500 && c.env?.DB) {
+      try {
+        await c.env.DB.prepare(
+          'INSERT INTO erros_api (id, status, rota, criado_em) VALUES (?, ?, ?, ?)'
+        )
+          .bind(crypto.randomUUID(), err.status, new URL(c.req.url).pathname, new Date().toISOString())
+          .run()
+      } catch (falhaLog) {
+        console.error(JSON.stringify({ nivel: 'erro', evento: 'registrar_erro_api', mensagem: falhaLog instanceof Error ? falhaLog.message : 'falha' }))
+      }
+    }
     return c.json<CorpoErro>(
       { erro: { codigo: err.codigo, mensagem: err.mensagem, detalhes: err.detalhes } },
       err.status
@@ -75,6 +86,17 @@ export function tratarErro(err: Error, c: Context): Response {
       rota: new URL(c.req.url).pathname
     })
   )
+  if (c.env?.DB) {
+    try {
+      await c.env.DB.prepare(
+        'INSERT INTO erros_api (id, status, rota, criado_em) VALUES (?, ?, ?, ?)'
+      )
+        .bind(crypto.randomUUID(), 500, new URL(c.req.url).pathname, new Date().toISOString())
+        .run()
+    } catch (falhaLog) {
+      console.error(JSON.stringify({ nivel: 'erro', evento: 'registrar_erro_api', mensagem: falhaLog instanceof Error ? falhaLog.message : 'falha' }))
+    }
+  }
 
   return c.json<CorpoErro>(
     { erro: { codigo: 'ERRO_INTERNO', mensagem: 'Erro interno do servidor.' } },

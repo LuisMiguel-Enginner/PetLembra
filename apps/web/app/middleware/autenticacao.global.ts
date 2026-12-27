@@ -1,4 +1,5 @@
 import { useSessao } from '~/composables/useSessao'
+import { useApi } from '~/composables/useApi'
 
 /** Rotas liberadas sem sessão: landing, acesso e recuperação. */
 const ROTAS_PUBLICAS = [
@@ -7,7 +8,8 @@ const ROTAS_PUBLICAS = [
   '/cadastro',
   '/recuperar-senha',
   '/redefinir-senha',
-  '/convite'
+  '/convite',
+  '/status'
 ]
 
 /**
@@ -42,5 +44,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
   // O admin da plataforma vive só no painel; a loja nunca acessa o painel.
   if (ehAdmin.value && !rotaAdmin) return navigateTo('/admin')
+  if (ehAdmin.value && to.path !== '/admin/seguranca') {
+    const { ativo } = await useApi().obterStatusMfaAdmin()
+    if (!ativo) return navigateTo('/admin/seguranca')
+  }
   if (estaLogado.value && rotaAdmin) return navigateTo('/')
 })

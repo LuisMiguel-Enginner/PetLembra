@@ -5,6 +5,7 @@ import type { Env } from './env'
 export interface Variaveis {
   usuario: Usuario
   loja: Loja
+  sessaoId: string
 }
 
 /** Ambiente padrão das aplicações Hono da API (bindings + variáveis de contexto). */
