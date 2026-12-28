@@ -31,7 +31,7 @@ crons = ["0 4 * * *"]
 [env.production.vars]
 ENVIRONMENT = "production"
 API_VERSION = "v1"
-APP_URL = "https://app.petlembra.com.br"
+APP_URL = "https://petlembra.pages.dev"
 
 [[env.production.d1_databases]]
 binding = "DB"
