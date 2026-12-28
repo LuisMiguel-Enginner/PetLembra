@@ -4,8 +4,8 @@
 import { pbkdf2Sync, randomBytes, randomUUID } from 'node:crypto'
 
 const [email, senha] = process.argv.slice(2)
-if (!email?.includes('@') || email.includes("'") || !senha || senha.length < 12) {
-  console.error('Informe um e-mail e uma senha com pelo menos 12 caracteres.')
+if (!email?.includes('@') || email.includes("'") || !senha || senha.length < 10) {
+  console.error('Informe um e-mail e uma senha com pelo menos 10 caracteres.')
   process.exit(1)
 }
 
