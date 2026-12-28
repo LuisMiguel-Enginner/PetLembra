@@ -59,16 +59,18 @@ async function asaas<T>(c: Context<AppEnv>, caminho: string, metodo = 'GET', cor
 }
 
 /**
- * Cria a assinatura mensal no Asaas com a 1ª cobrança vencendo hoje, ou atualiza
- * o valor da que já existe. Devolve a página de pagamento da cobrança em aberto.
+ * Cria a assinatura mensal no Asaas com a 1ª cobrança no fim do teste grátis,
+ * quando houver, ou atualiza o valor da que já existe. Devolve o link de pagamento.
  * Sem `ASAAS_API_KEY` (desenvolvimento) a assinatura fica só local.
  */
 async function cobrar(c: Context<AppEnv>, linhaId: string, plano: Plano): Promise<string | undefined> {
   if (!c.env.ASAAS_API_KEY) return undefined
   const loja = c.get('loja')
-  const atual = await c.env.DB.prepare('SELECT assinatura_id_externo AS id FROM assinaturas WHERE id = ?')
+  const atual = await c.env.DB.prepare(
+    'SELECT assinatura_id_externo AS id, trial_ate AS trialAte FROM assinaturas WHERE id = ?'
+  )
     .bind(linhaId)
-    .first<{ id: string | null }>()
+    .first<{ id: string | null; trialAte: string | null }>()
   const value = VALOR_PLANOS[plano] / 100
   const description = `PetLembra — plano ${plano}`
   let id = atual?.id
@@ -79,6 +81,9 @@ async function cobrar(c: Context<AppEnv>, linhaId: string, plano: Plano): Promis
     if (!loja.cnpj) {
       throw new AppError('CNPJ_AUSENTE', 'Preencha o CPF ou CNPJ da loja em Configurações antes de assinar.', 400)
     }
+    const hoje = hojeSaoPaulo()
+    const proximoVencimento =
+      atual?.trialAte && atual.trialAte >= hoje ? atual.trialAte : hoje
     const cliente = await asaas<{ id: string }>(c, '/customers', 'POST', {
       name: loja.nome,
       email: loja.email,
@@ -87,14 +92,16 @@ async function cobrar(c: Context<AppEnv>, linhaId: string, plano: Plano): Promis
     const criada = await asaas<{ id: string }>(c, '/subscriptions', 'POST', {
       customer: cliente.id,
       billingType: 'UNDEFINED', // o cliente escolhe Pix, boleto ou cartão
-      nextDueDate: hojeSaoPaulo(),
+      nextDueDate: proximoVencimento,
       value,
       cycle: 'MONTHLY',
       description
     })
     id = criada.id
-    await c.env.DB.prepare('UPDATE assinaturas SET cliente_id_externo = ?, assinatura_id_externo = ? WHERE id = ?')
-      .bind(cliente.id, id, linhaId)
+    await c.env.DB.prepare(
+      'UPDATE assinaturas SET cliente_id_externo = ?, assinatura_id_externo = ?, proximo_vencimento = ? WHERE id = ?'
+    )
+      .bind(cliente.id, id, proximoVencimento, linhaId)
       .run()
   }
 

@@ -149,7 +149,18 @@ describe('POST /assinaturas/escolher', () => {
     expect(assinatura.valorCentavos).toBe(16500)
   })
 
-  it('com o Asaas configurado, cobra hoje e devolve o link de pagamento', async () => {
+  it('com o Asaas configurado, agenda a cobrança no fim do teste grátis', async () => {
+    const trialResponse = await app.request(
+      '/api/v1/assinaturas/teste-gratis',
+      {
+        ...json({ plano: 'essencial' }),
+        headers: { 'content-type': 'application/json', cookie: cookieBoi }
+      },
+      ambiente.env
+    )
+    expect(trialResponse.status).toBe(200)
+    const trial = (await trialResponse.json()) as RespostaAssinatura
+
     const enviados: { url: string; corpo?: string }[] = []
     vi.stubGlobal('fetch', async (url: string, opcoes?: { body?: string }) => {
       enviados.push({ url, corpo: opcoes?.body })
@@ -174,7 +185,22 @@ describe('POST /assinaturas/escolher', () => {
     expect(((await res.json()) as { linkPagamento: string }).linkPagamento).toBe(
       'https://asaas.test/i/1'
     )
-    expect(JSON.parse(enviados[1]!.corpo!)).toMatchObject({ value: 165, cycle: 'MONTHLY' })
+    expect(JSON.parse(enviados[1]!.corpo!)).toMatchObject({
+      value: 165,
+      cycle: 'MONTHLY',
+      nextDueDate: trial.trialAte
+    })
+    const gravada = await ambiente.db
+      .prepare(
+        "SELECT proximo_vencimento AS proximoVencimento FROM assinaturas WHERE loja_id = '22222222-2222-4222-8222-222222222222'"
+      )
+      .first<{ proximoVencimento: string }>()
+    expect(gravada?.proximoVencimento).toBe(trial.trialAte)
+    await ambiente.db
+      .prepare(
+        "UPDATE assinaturas SET status = 'inadimplente', trial_ate = NULL WHERE loja_id = '22222222-2222-4222-8222-222222222222'"
+      )
+      .run()
   })
 
   it('bloqueia a loja que não pagou, mas deixa abrir a assinatura', async () => {
