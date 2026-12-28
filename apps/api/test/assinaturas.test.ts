@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../src/app'
+import { hojeSaoPaulo, somarDias } from '../src/lib/datas'
 import {
   criarAmbiente,
   DONO_AMIGO_FIEL,
@@ -67,6 +68,55 @@ describe('GET /assinaturas/atual', () => {
 })
 
 describe('POST /assinaturas/escolher', () => {
+  it('não altera o banco quando o checkout de produção não está configurado', async () => {
+    const res = await app.request(
+      '/api/v1/assinaturas/escolher',
+      {
+        ...json({ plano: 'pro' }),
+        headers: { 'content-type': 'application/json', cookie: cookieBoi }
+      },
+      { ...ambiente.env, ENVIRONMENT: 'production' }
+    )
+    expect(res.status).toBe(503)
+    expect(await ambiente.db
+      .prepare("SELECT 1 FROM assinaturas WHERE loja_id = '22222222-2222-4222-8222-222222222222'")
+      .first()).toBeNull()
+  })
+
+  it('oferece três dias de teste, sem cobrar, e não permite reutilização', async () => {
+    const iniciar = () =>
+      app.request(
+        '/api/v1/assinaturas/teste-gratis',
+        {
+          ...json({ plano: 'essencial' }),
+          headers: { 'content-type': 'application/json', cookie: cookieBoi }
+        },
+        ambiente.env
+      )
+
+    try {
+      const primeiro = await iniciar()
+      expect(primeiro.status).toBe(200)
+      const assinatura = (await primeiro.json()) as RespostaAssinatura
+      expect(assinatura.status).toBe('teste')
+      expect(assinatura.trialAte).toBe(somarDias(hojeSaoPaulo(), 2))
+
+      const repetido = await iniciar()
+      expect(repetido.status).toBe(409)
+
+      const acessoDuranteTeste = await app.request(
+        '/api/v1/fila',
+        { headers: { cookie: cookieBoi } },
+        { ...ambiente.env, COBRANCA_OBRIGATORIA: 'sim' }
+      )
+      expect(acessoDuranteTeste.status).toBe(200)
+    } finally {
+      await ambiente.db
+        .prepare("DELETE FROM assinaturas WHERE loja_id = '22222222-2222-4222-8222-222222222222'")
+        .run()
+    }
+  })
+
   it('cria a assinatura aguardando o 1º pagamento', async () => {
     const res = await app.request(
       '/api/v1/assinaturas/escolher',
@@ -109,6 +159,7 @@ describe('POST /assinaturas/escolher', () => {
           : { id: url.endsWith('/customers') ? 'cus_1' : 'sub_1' }
       )
     })
+
     await ambiente.env.DB.prepare("UPDATE lojas SET cnpj = '12345678000190'").run()
     const res = await app.request(
       '/api/v1/assinaturas/escolher',

@@ -86,24 +86,27 @@ Cada item traz o contexto, a decisão tomada e o que ainda precisa de confirmaç
 
 ## Onda 4 — produto
 
-- **Sincronização com o Asaas só em produção (B13).** `POST /assinaturas/escolher`
-  sempre grava a assinatura localmente (status `teste` com 14 dias grátis na
-  primeira vez); a chamada real ao Asaas (`/v3/customers` e `/v3/subscriptions`)
-  só acontece quando `ENVIRONMENT=production` **e** `ASAAS_API_KEY` estão definidos.
-  Em desenvolvimento e teste a cobrança fica apenas local. O acesso é liberado na
-  escolha do plano; o bloqueio por vencimento depende do webhook (ver abaixo).
+- **Checkout e teste grátis (B13).** `POST /assinaturas/escolher` só inicia o
+  checkout de produção quando `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN` estão
+  definidos; sem eles retorna erro antes de alterar a assinatura. A criação do
+  cliente no Asaas também exige CPF/CNPJ preenchido nas configurações da loja.
+  `POST /assinaturas/teste-gratis` concede, mediante escolha explícita, três dias
+  sem cobrança automática e uma única vez por loja. Ao expirar, as telas da loja
+  são barradas antes de renderizar; `/assinatura` e `/configuracoes` permanecem
+  acessíveis. O acesso aos dados também é validado pela API.
 - **Webhook do Asaas (B13).** Autenticado pelo cabeçalho `asaas-access-token`
   (`ASAAS_WEBHOOK_TOKEN`) e idempotente pelo `id` do evento (tabela `webhooks_asaas`).
   `PAYMENT_RECEIVED` → assinatura `ativa` e loja `ativa`; `PAYMENT_OVERDUE` →
   assinatura `inadimplente` e loja `bloqueada`; `SUBSCRIPTION_DELETED` → assinatura
   `cancelada` e loja `bloqueada`. Evento sem `payment.subscription` é registrado,
   mas não altera nada.
-- **Acesso de loja bloqueada.** `exigirSessao` responde `403 LOJA_INATIVA` quando a
-  loja está bloqueada ou cancelada — inclusive em `GET /auth/sessao`. Assim, uma
-  loja bloqueada não consegue reconstruir a sessão no front e é levada para
-  `/entrar`. O "aviso de bloqueio" do F14 é defensivo (renderiza quando a
-  assinatura aparece como `inadimplente` ou `cancelada`); a liberação/reativação
-  é feita pelo painel da plataforma.
+- **Acesso de loja bloqueada.** `exigirSessao` mantém `/auth`, `/assinaturas` e
+  `/lojas` acessíveis para permitir login, cobrança e atualização do cadastro.
+  Nas demais rotas responde `403 LOJA_INATIVA` quando a loja está bloqueada ou
+  cancelada. O front barra a navegação quando a assinatura está ausente,
+  inadimplente, cancelada ou com teste expirado; mantém `/assinatura` e
+  `/configuracoes` acessíveis. A API também valida o acesso aos dados. A
+  liberação/reativação administrativa é feita pelo painel da plataforma.
 - **Painel do admin da plataforma (F14).** Vive em `/admin` com o layout próprio
   `layouts/admin.vue`. O middleware `autenticacao.global.ts` manda o
   `admin_plataforma` para `/admin` e impede que a loja acesse `/admin` (e vice-versa).

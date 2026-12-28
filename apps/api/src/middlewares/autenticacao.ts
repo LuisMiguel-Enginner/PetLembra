@@ -3,6 +3,7 @@ import { ANTECEDENCIA_PADRAO_DIAS, PERFIS, STATUS_LOJA, type Loja, type Perfil }
 import type { AppEnv } from '../tipos'
 import { AppError, naoAutenticado, semPermissao } from '../lib/errors'
 import { lerCookieSessao, lerTokenSessao, sessaoAtiva } from '../lib/sessao'
+import { hojeSaoPaulo } from '../lib/datas'
 import {
   COLUNAS_LOJA,
   COLUNAS_USUARIO,
@@ -73,7 +74,7 @@ export const exigirSessao = createMiddleware<AppEnv>(async (c, next) => {
         `SELECT 1 FROM assinaturas WHERE loja_id = ?
             AND (status = 'ativa' OR (status = 'teste' AND trial_ate >= ?))`
       )
-        .bind(usuario.lojaId, new Date().toISOString().slice(0, 10))
+        .bind(usuario.lojaId, hojeSaoPaulo())
         .first()
       if (!paga) {
         throw new AppError('PAGAMENTO_PENDENTE', 'Assine um plano e pague para usar o sistema.', 403)

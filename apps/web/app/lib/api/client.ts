@@ -355,6 +355,8 @@ export function criarClienteApi(apiBase: string, fetcher: typeof $fetch = $fetch
         metodo: 'POST',
         corpo: dados
       }),
+    iniciarTesteGratis: (dados: EscolherPlano) =>
+      pedir<Assinatura>('/assinaturas/teste-gratis', { metodo: 'POST', corpo: dados }),
 
     // Painel do admin da plataforma (Onda 4, B13 + F14).
     listarLojasPlataforma: () => pedir<ListaLojasPlataforma>('/plataforma/lojas'),

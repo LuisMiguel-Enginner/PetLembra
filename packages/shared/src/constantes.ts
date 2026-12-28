@@ -85,8 +85,8 @@ export const LIMITES_PLANOS: Record<
   [PLANOS.PRO]: { usuarios: null, animais: null, mesesCalendario: 12 }
 }
 
-/** Dias de teste grátis concedidos na primeira assinatura. */
-export const DIAS_TESTE_GRATIS = 14
+/** Dias do teste grátis opt-in, concedido uma única vez por loja. */
+export const DIAS_TESTE_GRATIS = 3
 
 export const CANAIS_MENSAGEM = {
   WHATSAPP: 'whatsapp',

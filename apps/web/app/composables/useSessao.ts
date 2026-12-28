@@ -88,6 +88,7 @@ export function useSessao() {
     ehAdmin,
     carregada,
     carregar,
+    limpar,
     entrar,
     cadastrar,
     aceitarConvite,

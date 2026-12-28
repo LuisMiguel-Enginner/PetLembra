@@ -12,6 +12,7 @@ import { formatarDataCompleta } from '~/utils/datas'
 import {
   PERFIS,
   PLANOS,
+  DIAS_TESTE_GRATIS,
   STATUS_ASSINATURA,
   VALOR_PLANOS,
   type Plano,
@@ -21,6 +22,7 @@ import {
 definePageMeta({ layout: 'padrao' })
 
 const api = useApi()
+const rota = useRoute()
 const { usuario } = useSessao()
 const ehDono = computed(() => usuario.value?.perfil === PERFIS.DONO)
 
@@ -38,20 +40,62 @@ const { data: assinatura, pending, error, refresh } = await useAsyncData(
 )
 
 const escolhendo = ref<Plano | null>(null)
+const tipoAcao = ref<'pagar' | 'teste' | null>(null)
 const erroEscolha = ref('')
+const avisoAcesso = computed(() => {
+  const motivo = rota.query.motivo
+  if (motivo === 'sem-assinatura') {
+    return 'Para acessar o sistema, escolha um plano ou inicie seu teste grátis de 3 dias.'
+  }
+  if (motivo === 'teste-expirado') {
+    return 'Seu teste grátis terminou. Escolha um plano para voltar a usar o PetLembra.'
+  }
+  if (motivo === 'assinatura-cancelada') {
+    return 'Sua assinatura foi cancelada. Escolha um plano para voltar a usar o PetLembra.'
+  }
+  if (motivo === 'pagamento-pendente') {
+    return 'É necessário regularizar o pagamento para acessar as telas da loja.'
+  }
+  return ''
+})
+
+const podeIniciarTeste = computed(
+  () =>
+    !assinatura.value ||
+    (assinatura.value.status === STATUS_ASSINATURA.INADIMPLENTE && !assinatura.value.trialAte)
+)
 
 async function escolher(plano: Plano) {
   erroEscolha.value = ''
   escolhendo.value = plano
+  tipoAcao.value = 'pagar'
   try {
     const { linkPagamento } = await api.escolherPlano({ plano })
     if (linkPagamento) return window.location.assign(linkPagamento)
     await refresh()
+    erroEscolha.value = 'Não foi possível gerar o link de pagamento. Tente novamente mais tarde.'
   } catch (erro) {
     erroEscolha.value =
       erro instanceof ErroApi ? erro.message : 'Não foi possível escolher o plano.'
   } finally {
     escolhendo.value = null
+    tipoAcao.value = null
+  }
+}
+
+async function iniciarTeste(plano: Plano) {
+  erroEscolha.value = ''
+  escolhendo.value = plano
+  tipoAcao.value = 'teste'
+  try {
+    await api.iniciarTesteGratis({ plano })
+    await navigateTo('/')
+  } catch (erro) {
+    erroEscolha.value =
+      erro instanceof ErroApi ? erro.message : 'Não foi possível iniciar o teste grátis.'
+  } finally {
+    escolhendo.value = null
+    tipoAcao.value = null
   }
 }
 
@@ -100,6 +144,10 @@ function formatarValor(centavos: number): string {
     </EstadoBicho>
 
     <template v-else>
+      <Aviso v-if="avisoAcesso" tipo="atencao" titulo="Assinatura necessária">
+        {{ avisoAcesso }}
+      </Aviso>
+
       <Aviso v-if="emAtraso" tipo="atencao" titulo="Pagamento pendente">
         Regularize o pagamento para manter o acesso ao PetLembra.
       </Aviso>
@@ -146,6 +194,8 @@ function formatarValor(centavos: number): string {
         titulo="Sua loja ainda não tem um plano"
       >
         Escolha um plano abaixo para ativar os lembretes. A primeira mensalidade é paga na hora.
+        Você também pode experimentar grátis por {{ DIAS_TESTE_GRATIS }} dias, sem cobrança
+        automática.
       </EstadoBicho>
 
       <!-- Escolha de plano -->
@@ -176,7 +226,9 @@ function formatarValor(centavos: number): string {
             </ul>
             <div class="mt-auto pt-2">
               <Botao
-                v-if="assinatura?.plano === plano.valor && !emAtraso"
+                v-if="
+                  assinatura?.plano === plano.valor && status === STATUS_ASSINATURA.ATIVA && !emAtraso
+                "
                 variante="fantasma"
                 :desabilitado="true"
                 largura-total
@@ -187,11 +239,27 @@ function formatarValor(centavos: number): string {
                 v-else
                 variante="secundario"
                 largura-total
-                :desabilitado="!ehDono"
-                :carregando="escolhendo === plano.valor"
+                :desabilitado="!ehDono || escolhendo !== null"
+                :carregando="escolhendo === plano.valor && tipoAcao === 'pagar'"
                 @click="escolher(plano.valor)"
               >
-                {{ assinatura?.plano === plano.valor ? 'Pagar agora' : `Escolher ${plano.nome}` }}
+                {{
+                  assinatura?.plano === plano.valor && status === STATUS_ASSINATURA.TESTE
+                    ? 'Assinar agora'
+                    : assinatura?.plano === plano.valor
+                      ? 'Pagar agora'
+                      : `Escolher ${plano.nome}`
+                }}
+              </Botao>
+              <Botao
+                v-if="podeIniciarTeste && ehDono"
+                variante="fantasma"
+                largura-total
+                :desabilitado="escolhendo !== null"
+                :carregando="escolhendo === plano.valor && tipoAcao === 'teste'"
+                @click="iniciarTeste(plano.valor)"
+              >
+                Testar {{ plano.nome }} grátis por {{ DIAS_TESTE_GRATIS }} dias
               </Botao>
             </div>
           </div>

@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono'
 import {
   EscolherPlanoSchema,
+  DIAS_TESTE_GRATIS,
   EVENTOS_ASSINATURA,
   PLANOS,
   STATUS_ASSINATURA,
@@ -15,7 +16,7 @@ import {
 import type { AppEnv } from '../tipos'
 import { AppError, naoEncontrado } from '../lib/errors'
 import { agoraIso, corpoJson, validar } from '../lib/validar'
-import { hojeSaoPaulo } from '../lib/datas'
+import { hojeSaoPaulo, somarDias } from '../lib/datas'
 import { COLUNAS_ASSINATURA, mapearAssinatura, type LinhaAssinatura } from '../lib/banco'
 import { registrarAuditoria } from '../lib/auditoria'
 import { exigirPerfil, exigirSessao } from '../middlewares/autenticacao'
@@ -114,6 +115,17 @@ assinaturasRoutes.get('/atual', exigirSessao, async (c) => {
  */
 assinaturasRoutes.post('/escolher', exigirSessao, exigirPerfil('dono'), async (c) => {
   const { plano } = validar(EscolherPlanoSchema, await corpoJson(c))
+  if (
+    c.env.ENVIRONMENT === 'production' &&
+    (!c.env.ASAAS_API_KEY || !c.env.ASAAS_WEBHOOK_TOKEN)
+  ) {
+    throw new AppError(
+      'COBRANCA_INDISPONIVEL',
+      'O pagamento online ainda não está configurado. Você pode iniciar o teste grátis ou tentar novamente mais tarde.',
+      503
+    )
+  }
+
   const lojaId = c.get('loja').id
   const valorCentavos = VALOR_PLANOS[plano]
   const agora = agoraIso()
@@ -151,6 +163,101 @@ assinaturasRoutes.post('/escolher', exigirSessao, exigirPerfil('dono'), async (c
   const linha = await carregarAssinatura(c.env.DB, lojaId)
   if (!linha) throw naoEncontrado('Assinatura não encontrada.')
   return c.json<Assinatura & { linkPagamento?: string }>({ ...mapearAssinatura(linha), linkPagamento })
+})
+
+/** POST /assinaturas/teste-gratis — inicia o teste opt-in, sem cobrança automática. */
+assinaturasRoutes.post('/teste-gratis', exigirSessao, exigirPerfil('dono'), async (c) => {
+  const { plano } = validar(EscolherPlanoSchema, await corpoJson(c))
+  const loja = c.get('loja')
+  if (loja.status !== STATUS_LOJA.ATIVA) {
+    throw new AppError('LOJA_INATIVA', 'Uma loja bloqueada não pode iniciar o teste grátis.', 403)
+  }
+
+  const lojaId = loja.id
+  const jaUsouTeste = await c.env.DB.prepare(
+    'SELECT 1 AS usado FROM assinaturas WHERE loja_id = ? AND trial_ate IS NOT NULL LIMIT 1'
+  )
+    .bind(lojaId)
+    .first<{ usado: number }>()
+  if (jaUsouTeste) {
+    throw new AppError('TESTE_JA_UTILIZADO', 'O teste grátis já foi usado nesta loja.', 409)
+  }
+
+  const existente = await c.env.DB.prepare(
+    `SELECT id, status, assinatura_id_externo AS assinaturaIdExterno
+       FROM assinaturas WHERE loja_id = ? ORDER BY criado_em DESC LIMIT 1`
+  )
+    .bind(lojaId)
+    .first<{
+      id: string
+      status: StatusAssinatura
+      assinaturaIdExterno: string | null
+    }>()
+  if (existente?.assinaturaIdExterno || existente?.status === STATUS_ASSINATURA.ATIVA) {
+    throw new AppError(
+      'TESTE_INDISPONIVEL',
+      'Não é possível iniciar um teste com uma assinatura ou cobrança existente.',
+      409
+    )
+  }
+
+  const agora = agoraIso()
+  const ultimoDiaTeste = somarDias(hojeSaoPaulo(), DIAS_TESTE_GRATIS - 1)
+  const assinaturaId = existente?.id ?? crypto.randomUUID()
+  try {
+    if (existente) {
+      await c.env.DB.prepare(
+        `UPDATE assinaturas
+            SET plano = ?, valor_centavos = ?, status = ?, trial_ate = ?,
+                proximo_vencimento = NULL, atualizado_em = ?
+          WHERE id = ?`
+      )
+        .bind(
+          plano,
+          VALOR_PLANOS[plano],
+          STATUS_ASSINATURA.TESTE,
+          ultimoDiaTeste,
+          agora,
+          assinaturaId
+        )
+        .run()
+    } else {
+      await c.env.DB.prepare(
+        `INSERT INTO assinaturas
+           (id, loja_id, provedor, plano, valor_centavos, status, trial_ate, criado_em, atualizado_em)
+         VALUES (?, ?, 'asaas', ?, ?, ?, ?, ?, ?)`
+      )
+        .bind(
+          assinaturaId,
+          lojaId,
+          plano,
+          VALOR_PLANOS[plano],
+          STATUS_ASSINATURA.TESTE,
+          ultimoDiaTeste,
+          agora,
+          agora
+        )
+        .run()
+    }
+  } catch (erro) {
+    if (erro instanceof Error && erro.message.includes('UNIQUE constraint failed')) {
+      throw new AppError('TESTE_JA_UTILIZADO', 'O teste grátis já foi usado nesta loja.', 409)
+    }
+    throw erro
+  }
+
+  await registrarAuditoria(c.env.DB, {
+    lojaId,
+    usuarioId: c.get('usuario').id,
+    acao: 'iniciar_teste_gratis',
+    entidade: 'assinatura',
+    entidadeId: assinaturaId,
+    detalhes: { plano, dias: DIAS_TESTE_GRATIS }
+  })
+
+  const linha = await carregarAssinatura(c.env.DB, lojaId)
+  if (!linha) throw naoEncontrado('Assinatura não encontrada.')
+  return c.json<Assinatura>(mapearAssinatura(linha))
 })
 
 /** Aplica o efeito de um evento do Asaas à assinatura e à loja correlacionadas. */
