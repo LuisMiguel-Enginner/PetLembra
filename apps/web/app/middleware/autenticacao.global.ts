@@ -22,8 +22,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const rotaPublica = to.meta.publica === true || ROTAS_PUBLICAS.includes(to.path)
   const rotaAdmin = to.path === '/admin' || to.path.startsWith('/admin/')
 
-  const precisaChecarSessao =
-    !rotaPublica || to.path === '/entrar' || to.path === '/cadastro'
+  const precisaChecarSessao = !rotaPublica || to.path === '/entrar' || to.path === '/cadastro'
 
   if (precisaChecarSessao && !carregada.value) await carregar()
 
@@ -39,7 +38,10 @@ export default defineNuxtRouteMiddleware(async (to) => {
   }
 
   if (!autenticado) {
-    return navigateTo({ path: '/entrar', query: { redirecionar: to.fullPath } })
+    return navigateTo({
+      path: '/entrar',
+      ...(to.fullPath === '/' ? {} : { query: { redirecionar: to.fullPath } })
+    })
   }
 
   // O admin da plataforma vive só no painel; a loja nunca acessa o painel.
