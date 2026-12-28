@@ -1,8 +1,7 @@
 import { useSessao } from '~/composables/useSessao'
 import { useApi } from '~/composables/useApi'
+import { useAssinaturaAcesso } from '~/composables/useAssinaturaAcesso'
 import { ErroApi } from '~/lib/api/client'
-import { compararDatas, hojeSaoPaulo } from '~/utils/datas'
-import { STATUS_ASSINATURA } from '@petlembra/shared'
 
 /** Rotas liberadas sem sessão: landing, acesso e recuperação. */
 const ROTAS_PUBLICAS = [
@@ -21,7 +20,8 @@ const ROTAS_PUBLICAS = [
  * A sessão é confirmada no servidor (cookie HttpOnly) uma única vez por navegação.
  */
 export default defineNuxtRouteMiddleware(async (to) => {
-  const { carregada, carregar, estaLogado, ehAdmin, limpar } = useSessao()
+  const { carregada, carregar, estaLogado, ehAdmin, limpar, loja } = useSessao()
+  const acessoAssinatura = useAssinaturaAcesso()
   const rotaPublica = to.meta.publica === true || ROTAS_PUBLICAS.includes(to.path)
   const rotaAdmin = to.path === '/admin' || to.path.startsWith('/admin/')
 
@@ -56,33 +56,28 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (estaLogado.value && rotaAdmin) return navigateTo('/')
 
   if (estaLogado.value && !['/assinatura', '/configuracoes'].includes(to.path)) {
-    try {
-      const assinatura = await useApi().buscarAssinatura()
-      const testeAtivo =
-        assinatura.status === STATUS_ASSINATURA.TESTE &&
-        assinatura.trialAte !== undefined &&
-        compararDatas(assinatura.trialAte, hojeSaoPaulo()) >= 0
-      if (assinatura.status !== STATUS_ASSINATURA.ATIVA && !testeAtivo) {
-        const motivo =
-          assinatura.status === STATUS_ASSINATURA.TESTE
-            ? 'teste-expirado'
-            : assinatura.status === STATUS_ASSINATURA.CANCELADA
-              ? 'assinatura-cancelada'
-              : 'pagamento-pendente'
-        return navigateTo(`/assinatura?motivo=${motivo}`)
+    const lojaId = loja.value?.id
+    if (!lojaId) return navigateTo('/entrar')
+
+    if (acessoAssinatura.precisaAtualizar(lojaId)) {
+      try {
+        acessoAssinatura.guardar(lojaId, await useApi().buscarAssinatura())
+      } catch (erro) {
+        if (erro instanceof ErroApi && erro.codigo === 'NAO_ENCONTRADO') {
+          acessoAssinatura.guardar(lojaId, null)
+        } else if (erro instanceof ErroApi && erro.codigo === 'NAO_AUTENTICADO') {
+          limpar()
+          return navigateTo({
+            path: '/entrar',
+            query: { redirecionar: to.fullPath }
+          })
+        } else {
+          throw erro
+        }
       }
-    } catch (erro) {
-      if (erro instanceof ErroApi && erro.codigo === 'NAO_ENCONTRADO') {
-        return navigateTo('/assinatura?motivo=sem-assinatura')
-      }
-      if (erro instanceof ErroApi && erro.codigo === 'NAO_AUTENTICADO') {
-        limpar()
-        return navigateTo({
-          path: '/entrar',
-          query: { redirecionar: to.fullPath }
-        })
-      }
-      throw erro
     }
+
+    const motivo = acessoAssinatura.motivoBloqueio(lojaId)
+    if (motivo) return navigateTo(`/assinatura?motivo=${motivo}`)
   }
 })

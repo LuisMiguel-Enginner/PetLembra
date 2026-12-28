@@ -6,6 +6,7 @@ import Botao from '~/components/ui/Botao.vue'
 import Selo from '~/components/ui/Selo.vue'
 import EstadoBicho from '~/components/EstadoBicho.vue'
 import { useApi } from '~/composables/useApi'
+import { useAssinaturaAcesso } from '~/composables/useAssinaturaAcesso'
 import { useSessao } from '~/composables/useSessao'
 import { ErroApi } from '~/lib/api/client'
 import { formatarDataCompleta } from '~/utils/datas'
@@ -23,7 +24,8 @@ definePageMeta({ layout: 'padrao' })
 
 const api = useApi()
 const rota = useRoute()
-const { usuario } = useSessao()
+const { usuario, loja } = useSessao()
+const acessoAssinatura = useAssinaturaAcesso()
 const ehDono = computed(() => usuario.value?.perfil === PERFIS.DONO)
 
 // A loja pode não ter assinatura ainda; a API responde 404 e tratamos como nulo.
@@ -38,6 +40,9 @@ const { data: assinatura, pending, error, refresh } = await useAsyncData(
     }
   }
 )
+if (loja.value && assinatura.value !== undefined) {
+  acessoAssinatura.guardar(loja.value.id, assinatura.value)
+}
 
 const escolhendo = ref<Plano | null>(null)
 const tipoAcao = ref<'pagar' | 'teste' | null>(null)
@@ -70,7 +75,9 @@ async function escolher(plano: Plano) {
   escolhendo.value = plano
   tipoAcao.value = 'pagar'
   try {
-    const { linkPagamento } = await api.escolherPlano({ plano })
+    const resposta = await api.escolherPlano({ plano })
+    if (loja.value) acessoAssinatura.guardar(loja.value.id, resposta)
+    const { linkPagamento } = resposta
     if (linkPagamento) return window.location.assign(linkPagamento)
     await refresh()
     erroEscolha.value = 'Não foi possível gerar o link de pagamento. Tente novamente mais tarde.'
@@ -88,7 +95,8 @@ async function iniciarTeste(plano: Plano) {
   escolhendo.value = plano
   tipoAcao.value = 'teste'
   try {
-    await api.iniciarTesteGratis({ plano })
+    const assinatura = await api.iniciarTesteGratis({ plano })
+    if (loja.value) acessoAssinatura.guardar(loja.value.id, assinatura)
     await navigateTo('/')
   } catch (erro) {
     erroEscolha.value =

@@ -174,26 +174,29 @@ assinaturasRoutes.post('/teste-gratis', exigirSessao, exigirPerfil('dono'), asyn
   }
 
   const lojaId = loja.id
-  const jaUsouTeste = await c.env.DB.prepare(
-    'SELECT 1 AS usado FROM assinaturas WHERE loja_id = ? AND trial_ate IS NOT NULL LIMIT 1'
+  const estado = await c.env.DB.prepare(
+    `SELECT
+       EXISTS(SELECT 1 FROM assinaturas WHERE loja_id = ? AND trial_ate IS NOT NULL) AS jaUsouTeste,
+       (SELECT id FROM assinaturas WHERE loja_id = ? ORDER BY criado_em DESC LIMIT 1) AS id,
+       (SELECT status FROM assinaturas WHERE loja_id = ? ORDER BY criado_em DESC LIMIT 1) AS status,
+       (SELECT assinatura_id_externo FROM assinaturas WHERE loja_id = ? ORDER BY criado_em DESC LIMIT 1) AS assinaturaIdExterno`
   )
-    .bind(lojaId)
-    .first<{ usado: number }>()
-  if (jaUsouTeste) {
+    .bind(lojaId, lojaId, lojaId, lojaId)
+    .first<{
+      jaUsouTeste: number
+      id: string | null
+      status: StatusAssinatura | null
+      assinaturaIdExterno: string | null
+    }>()
+  if (!estado) throw naoEncontrado('Estado da assinatura não encontrado.')
+  if (estado.jaUsouTeste) {
     throw new AppError('TESTE_JA_UTILIZADO', 'O teste grátis já foi usado nesta loja.', 409)
   }
 
-  const existente = await c.env.DB.prepare(
-    `SELECT id, status, assinatura_id_externo AS assinaturaIdExterno
-       FROM assinaturas WHERE loja_id = ? ORDER BY criado_em DESC LIMIT 1`
-  )
-    .bind(lojaId)
-    .first<{
-      id: string
-      status: StatusAssinatura
-      assinaturaIdExterno: string | null
-    }>()
-  if (existente?.assinaturaIdExterno || existente?.status === STATUS_ASSINATURA.ATIVA) {
+  if (
+    estado.assinaturaIdExterno ||
+    estado.status === STATUS_ASSINATURA.ATIVA
+  ) {
     throw new AppError(
       'TESTE_INDISPONIVEL',
       'Não é possível iniciar um teste com uma assinatura ou cobrança existente.',
@@ -203,14 +206,16 @@ assinaturasRoutes.post('/teste-gratis', exigirSessao, exigirPerfil('dono'), asyn
 
   const agora = agoraIso()
   const ultimoDiaTeste = somarDias(hojeSaoPaulo(), DIAS_TESTE_GRATIS - 1)
-  const assinaturaId = existente?.id ?? crypto.randomUUID()
+  const existente = estado.id !== null
+  const assinaturaId = estado.id ?? crypto.randomUUID()
   try {
     if (existente) {
-      await c.env.DB.prepare(
+      const resultado = await c.env.DB.prepare(
         `UPDATE assinaturas
             SET plano = ?, valor_centavos = ?, status = ?, trial_ate = ?,
                 proximo_vencimento = NULL, atualizado_em = ?
-          WHERE id = ?`
+          WHERE id = ? AND trial_ate IS NULL
+            AND assinatura_id_externo IS NULL AND status != ?`
       )
         .bind(
           plano,
@@ -218,9 +223,13 @@ assinaturasRoutes.post('/teste-gratis', exigirSessao, exigirPerfil('dono'), asyn
           STATUS_ASSINATURA.TESTE,
           ultimoDiaTeste,
           agora,
-          assinaturaId
+          assinaturaId,
+          STATUS_ASSINATURA.ATIVA
         )
         .run()
+      if (resultado.meta.changes !== 1) {
+        throw new AppError('TESTE_JA_UTILIZADO', 'O teste grátis já foi usado nesta loja.', 409)
+      }
     } else {
       await c.env.DB.prepare(
         `INSERT INTO assinaturas
@@ -243,6 +252,7 @@ assinaturasRoutes.post('/teste-gratis', exigirSessao, exigirPerfil('dono'), asyn
     if (erro instanceof Error && erro.message.includes('UNIQUE constraint failed')) {
       throw new AppError('TESTE_JA_UTILIZADO', 'O teste grátis já foi usado nesta loja.', 409)
     }
+    if (erro instanceof AppError) throw erro
     throw erro
   }
 
@@ -255,9 +265,13 @@ assinaturasRoutes.post('/teste-gratis', exigirSessao, exigirPerfil('dono'), asyn
     detalhes: { plano, dias: DIAS_TESTE_GRATIS }
   })
 
-  const linha = await carregarAssinatura(c.env.DB, lojaId)
-  if (!linha) throw naoEncontrado('Assinatura não encontrada.')
-  return c.json<Assinatura>(mapearAssinatura(linha))
+  return c.json<Assinatura>({
+    id: assinaturaId,
+    status: STATUS_ASSINATURA.TESTE,
+    plano,
+    valorCentavos: VALOR_PLANOS[plano],
+    trialAte: ultimoDiaTeste
+  })
 })
 
 /** Aplica o efeito de um evento do Asaas à assinatura e à loja correlacionadas. */
