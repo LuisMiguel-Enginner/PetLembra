@@ -194,7 +194,7 @@ function irParaCadastro() {
           </li>
         </ul>
         <p class="font-texto text-xs text-nevoa/60">
-          Cobrança mensal.
+          Teste grátis por 3 dias. Cobrança mensal.
         </p>
 
         <div class="mt-2 flex flex-wrap gap-3">
@@ -230,6 +230,10 @@ function irParaCadastro() {
           </NuxtLink>
         </nav>
       </div>
+    <nav class="flex flex-wrap justify-center gap-4 py-2 text-sm">
+        <NuxtLink to="/termos" class="underline">Termos de uso</NuxtLink>
+        <NuxtLink to="/privacidade" class="underline">Política de privacidade</NuxtLink>
+      </nav>
     </footer>
   </div>
 </template>

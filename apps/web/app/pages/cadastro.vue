@@ -25,7 +25,7 @@ async function enviar() {
   limparErros()
 
   if (!consentimento.value) {
-    erros._ = 'É preciso aceitar a Política de Privacidade para criar a loja.'
+    erros._ = 'É preciso aceitar os Termos de uso e a Política de privacidade para criar a loja.'
     return
   }
 
@@ -107,7 +107,11 @@ async function enviar() {
       />
 
       <div class="flex flex-col gap-1.5">
-        <label class="flex min-h-[44px] items-start gap-2 font-texto text-sm text-tinta">
+        <p class="text-sm">
+        Leia os <a href="/termos" target="_blank" class="underline">Termos de uso</a> e a
+        <a href="/privacidade" target="_blank" class="underline">Política de privacidade</a> antes de aceitar.
+      </p>
+      <label class="flex min-h-[44px] items-start gap-2 font-texto text-sm text-tinta">
           <input
             v-model="consentimento"
             type="checkbox"
@@ -115,7 +119,7 @@ async function enviar() {
             class="mt-1 h-5 w-5 shrink-0 rounded border-tinta/30 text-verde focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde disabled:cursor-not-allowed disabled:opacity-60"
           />
           <span>
-            Concordo em guardar os dados de contato dos clientes com a finalidade de avisar sobre a
+            Aceito os Termos de uso e a Política de privacidade e concordo em guardar os dados de contato dos clientes com a finalidade de avisar sobre a
             recompra, conforme a LGPD.
           </span>
         </label>
