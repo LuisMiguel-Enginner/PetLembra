@@ -220,7 +220,7 @@ async function salvarConvite() {
         <form class="mt-3 flex flex-col gap-4" @submit.prevent="salvarLoja">
           <div class="grid gap-4 sm:grid-cols-2">
             <Campo v-model="formLoja.nome" rotulo="Nome da loja" obrigatorio :erro="errosLoja.nome" />
-            <Campo v-model="formLoja.cnpj" rotulo="CNPJ" :erro="errosLoja.cnpj" />
+            <Campo v-model="formLoja.cnpj" rotulo="CPF ou CNPJ" :erro="errosLoja.cnpj" />
             <Campo
               v-model="formLoja.telefone"
               rotulo="Telefone"
