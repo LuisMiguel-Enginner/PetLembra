@@ -323,8 +323,14 @@ async function aplicarEvento(
   await c.env.DB.prepare('UPDATE assinaturas SET status = ?, atualizado_em = ? WHERE id = ?')
     .bind(statusAssinatura, agora, assinatura.id)
     .run()
+  if (tipo === EVENTOS_ASSINATURA.ASSINATURA_CANCELADA) {
+    await c.env.DB.prepare('UPDATE assinaturas SET assinatura_id_externo = NULL WHERE id = ?')
+      .bind(assinatura.id)
+      .run()
+  }
   await c.env.DB.prepare(
-    'UPDATE lojas SET status = ?, bloqueio_origem = ?, atualizado_em = ? WHERE id = ?'
+    `UPDATE lojas SET status = ?, bloqueio_origem = ?, atualizado_em = ?
+      WHERE id = ? AND COALESCE(bloqueio_origem, '') <> 'admin'`
   )
     .bind(
       statusLoja,
@@ -366,7 +372,9 @@ assinaturasRoutes.post('/webhook', async (c) => {
     .first<{ id: string }>()
   if (jaProcessado) return c.json({ ok: true, repetido: true })
 
-  const assinaturaIdExterno = evento.payment?.subscription ?? null
+  // Eventos de cobrança trazem `payment`; os de assinatura trazem `subscription`.
+  const assinaturaIdExterno =
+    evento.payment?.subscription ?? (evento as { subscription?: { id?: string } }).subscription?.id ?? null
   await c.env.DB.prepare(
     `INSERT INTO webhooks_asaas (id, evento_id, tipo, assinatura_id_externo, processado, criado_em)
      VALUES (?, ?, ?, ?, 1, ?)`
